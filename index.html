@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จำลองสายผลิตประกบแยมมะขาม</title>
+<meta name="claude:search" content="Plant simulator เปรียบเทียบสายผลิตประกบแยมมะขามบนกล้วยทอดและเผือกทอด 3 แบบ: คนป้ายแยมแบบเดิม, เครื่องจ่ายแยมและประกบด้วย Gantry ร่วมตามข้อเสนอโครงการ, และเครื่องหยอดแยมเป็นก้อนร่วมกับคนแปะ. ทุกแบบห่อซองเล็กด้วยเครื่องห่อแนวนอนก่อนใส่ซองใหญ่ ผู้ใช้ปรับจำนวนคน เวลาต่อชิ้น OEE และค่าแรง แล้วดูแอนิเมชันการไหลของชิ้นงาน คอขวด กำลังผลิตต่อวัน เงินลงทุน ต้นทุนต่อซอง และระยะคืนทุน. คล้าย discrete-event simulation หรือ line balancing dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering comparison shown to the company and the funder
+   IDEA a plant-floor line board: three production lanes side by side, each station with its people and machine, tokens flowing
+   PICTURE three animated lanes (A, B, C) drawn at real pixel size; bottleneck station outlined in red
+   COLOUR white ground, tamarind brown ink, banana yellow and taro purple pieces, steel blue for the machine, red for bottleneck
+   TYPE IBM Plex Sans Thai throughout, weight contrast for figures
+   LAYOUT finding title + shared inputs, then lanes stacked full width with live counters, then comparison table and capex */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15110e);--ink:light-dark(#2a1609,#f3e9df);--mute:light-dark(#6d5a4c,#b9a796);
+--rule:light-dark(#e6ddd4,#3a2e25);--panel:light-dark(#faf6f1,#1e1813);
+--tam:light-dark(#7a3b17,#d88b5a);--ban:#e9b632;--taro:light-dark(#7b5ea7,#b39ae0);--steel:light-dark(#1f5f8b,#6fb2e0);--red:light-dark(#d23a1e,#ff7a5c);--ok:light-dark(#2d7a3e,#7fd08e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.15;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 10px;line-height:1.25}
+p{margin:0 0 10px;max-width:72ch}
+.sub{color:var(--mute);font-size:15px}
+.top{border-bottom:1px solid var(--rule)}
+.grid{display:grid;gap:10px 14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--mute)}
+input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 9px;min-height:40px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button{font:inherit;font-size:15px;min-height:42px;padding:6px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--tam);border-color:var(--tam);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--rule)}
+.clock{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-inline-start:auto;white-space:nowrap}
+.lane{border-top:1px solid var(--rule);padding:16px 0 10px}
+.lh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.lh h2{margin:0}
+.tag{display:inline-block;width:14px;height:14px;border-radius:3px;margin-inline-end:8px;vertical-align:-1px}
+.live{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
+.live b{color:var(--ink);font-size:18px}
+.fig{position:relative;height:190px;margin:8px 0}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:grid;gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.ctl label.f{font-size:13px}
+.note{font-size:14px;color:var(--mute);margin-top:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;color:var(--mute);font-size:14px;border-bottom:2px solid var(--ink)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows{display:grid;gap:10px;margin:8px 0 4px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center}
+.track{position:relative;height:26px;background:var(--panel);border-radius:4px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.tgt{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red)}
+.val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;text-align:right}
+.two{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+details{border-top:1px solid var(--rule);padding:10px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.bn{color:var(--red);font-weight:600}
+.okc{color:var(--ok);font-weight:600}
+.fig3{position:relative;height:clamp(340px,60vh,620px);border-radius:10px;overflow:hidden;background:light-dark(#e9e4dc,#1c1714);margin:10px 0 4px}
+.fig3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lab3{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab3 span{position:absolute;transform:translate(-50%,-100%);background:rgba(28,18,12,.8);color:#fff;font-size:13px;line-height:1.3;padding:3px 9px;border-radius:5px;white-space:nowrap}
+#camP{position:absolute;left:10px;bottom:10px;min-height:38px;font-size:14px;background:rgba(255,255,255,.88);color:#2a1609;border-color:rgba(0,0,0,.15)}
+#rec3{position:absolute;right:10px;top:10px;min-height:38px;font-size:14px;background:rgba(255,255,255,.88);color:#2a1609;border-color:rgba(0,0,0,.15)}
+#rec3[aria-pressed=true]{background:#c0392b;color:#fff;border-color:#c0392b}
+#recMsg{position:absolute;right:10px;top:54px;margin:0;max-width:60%;text-align:right;font-size:13px;background:rgba(28,18,12,.8);color:#fff;padding:4px 9px;border-radius:5px}
+#recMsg:empty{display:none}
+#cam3{position:absolute;right:10px;bottom:10px;min-height:38px;font-size:14px;background:rgba(255,255,255,.88);color:#2a1609;border-color:rgba(0,0,0,.15)}
+.v3msg{position:absolute;left:16px;top:12px;margin:0;color:var(--mute)}
+#v3Seg button{font-size:14px}
+@media(max-width:600px){.bar{position:static}table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:5.5em minmax(0,1fr) 5.5em}.clock{font-size:18px;width:100%;margin:0}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<section class="band top"><div class="wrap">
+<h1 id="hl">กำลังคำนวณ…</h1>
+<p class="sub" id="hs">เปรียบเทียบ 3 แบบ: A คนป้ายแยมแบบเดิม · B เครื่องตาม Proposal (Shared Gantry) · C เครื่องหยอดแยมเป็นก้อน + คนแปะ</p>
+<div class="grid">
+ <label class="f">ผลิตภัณฑ์<span class="seg" id="prodSeg"><button type="button" data-p="banana" aria-pressed="true">กล้วย</button><button type="button" data-p="taro" aria-pressed="false">เผือก</button></span></label>
+ <label class="f">ชั่วโมงทำงาน/วัน<input type="number" id="hours" step="0.5" min="1" max="16"></label>
+ <label class="f">เป้า ซองใหญ่/วัน<input type="number" id="target" step="50" min="0"></label>
+ <label class="f">ค่าแรง บาท/คน/วัน<input type="number" id="wage" step="10" min="0"></label>
+ <label class="f">วันทำงาน/ปี<input type="number" id="days" step="10" min="1"></label>
+ <label class="f">เครื่องห่อ BG-250XB ซอง/นาที<input type="number" id="wrapSpd" step="5" min="40" max="230"></label>
+ <label class="f">ความพร้อมเครื่องห่อ %<input type="number" id="wrapAv" min="50" max="100"></label>
+ <label class="f">ใส่ซองใหญ่+ปิดปาก s/ซอง*<input type="number" id="bigT" step="1" min="1"></label>
+ <label class="f">กำไรต่อซองใหญ่ (บาท)*<input type="number" id="margin" step="1" min="0"></label>
+ <label class="f">ค่าเสื่อม (ปี)<input type="number" id="depr" step="1" min="1"></label>
+ <label class="f">ค่าบำรุงรักษา %/ปี<input type="number" id="maint" step="1" min="0"></label>
+</div>
+<p class="note">ทุกแบบมีขั้นห่อซองเล็กด้วยเครื่องห่อแนวนอน BG-250XB ที่บริษัทมีอยู่แล้ว (สเปก 40–230 ซอง/นาที, ไม่นับเป็นเงินลงทุน) ชิ้นที่ประกบเสร็จวางลงสายพานเครื่องห่อโดยตรง คนแพ็คยืนประจำโต๊ะ หยิบซองเล็กใส่ซองใหญ่แล้วปิดปากอย่างเดียว * ค่าสมมติที่ต้องจับเวลาจริง: เวลาใส่ซองใหญ่ต่อซอง และกำไรต่อซองใหญ่ (ใส่ 5 บาทเป็นค่าตัวอย่าง) ทำงานเกิน 8 ชม. คิดค่าแรง OT 1.5 เท่า</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="bar">
+ <button type="button" class="pri" id="play">▶ เล่น</button>
+ <span class="seg" id="spdSeg"><button type="button" data-s="1" aria-pressed="true">1×</button><button type="button" data-s="5" aria-pressed="false">5×</button><button type="button" data-s="30" aria-pressed="false">30×</button><button type="button" data-s="120" aria-pressed="false">120×</button><button type="button" data-s="600" aria-pressed="false">600×</button><button type="button" data-s="2400" aria-pressed="false">2400×</button></span>
+ <button type="button" id="toEnd">ข้ามไปสิ้นวัน</button>
+ <button type="button" id="reset">เริ่มใหม่</button>
+ <span class="clock" id="clock">08:00</span>
+</div>
+
+<div class="v3">
+ <div class="lh" style="margin-top:12px"><span class="seg" id="v3Seg"><button type="button" data-v="A" aria-pressed="false">A คนปาดแยม</button><button type="button" data-v="B" aria-pressed="true">B เครื่อง Gantry</button><button type="button" data-v="C" aria-pressed="false">C หยอดลงสายพาน + คนแปะ</button></span><span class="live" id="hud3"></span></div>
+ <div class="fig3" id="fig3"><canvas id="c3"></canvas><div id="lab3"></div><p class="v3msg" id="v3msg"></p><button type="button" id="rec3" aria-pressed="false" hidden>● อัดวิดีโอ</button><p id="recMsg" role="status"></p><button type="button" id="camP">ดูเครื่องห่อ + แพ็ค</button><button type="button" id="cam3">มุมกล้องเริ่มต้น</button></div>
+ <p class="note">ภาพ 3 มิติ: กด "อัดวิดีโอ" เพื่อบันทึกภาพที่เห็นเป็นไฟล์ MP4 (หรือ WebM) แล้วกดอีกครั้งเพื่อหยุด ลากเพื่อหมุน เลื่อนล้อ/บีบนิ้วเพื่อซูม ท่าทางคนและเครื่องผูกกับสถานะของตัวจำลอง ใช้ความเร็ว 1× เพื่อดูการเคลื่อนไหวตามเวลาจริง</p>
+</div>
+
+<div class="lane" id="laneA">
+ <div class="lh"><h2><span class="tag" style="background:var(--tam)"></span>A · แบบเดิม คนป้ายแยม</h2><span class="live" id="liveA"></span></div>
+ <div class="fig"><canvas id="cvA"></canvas></div>
+ <div class="ctl">
+  <label class="f">คนป้ายแยม+ประกบ<input type="number" id="aN" min="1" max="10"></label>
+  <label class="f">วินาที/ชิ้น/คน (กล้วย)<input type="number" id="aT" step="0.1" min="1"></label>
+  <label class="f">คนแพ็ค<input type="number" id="aPk" min="1" max="5"></label>
+ </div>
+ <p class="note">9.6 s/ชิ้น/คน มาจากข้อมูลจริง: 2 คน × 28,800 s ÷ 6,000 ชิ้น (รวมเวลาพัก/ล้า/เตรียมของแล้ว) เผือกคูณ 1.2 ตามสัดส่วน 5,000 ชิ้น</p>
+</div>
+
+<div class="lane" id="laneB">
+ <div class="lh"><h2><span class="tag" style="background:var(--steel)"></span>B · ตาม Proposal: AI Vision + Shared Gantry</h2><span class="live" id="liveB"></span></div>
+ <div class="fig"><canvas id="cvB"></canvas></div>
+ <div class="ctl">
+  <label class="f">รูปแบบ Gantry<select id="bVar"><option value="B1">B1 Gantry ร่วม (แบบหลัก)</option><option value="B2">B2 แยก Gantry S3/S4 (ขยาย)</option></select></label>
+  <label class="f">OEE เครื่อง %<input type="number" id="oee" min="30" max="100"></label>
+  <label class="f">คู่ต่อเฟรม<input type="number" id="bN" min="1" max="10"></label>
+  <label class="f">S3 s/ชิ้นฐาน<input type="number" id="bS3" step="0.01" min="0.3"></label>
+  <label class="f">S4 s/คู่<input type="number" id="bS4" step="0.01" min="0.3"></label>
+  <label class="f">คนป้อน S1<input type="number" id="bF" min="1" max="4"></label>
+  <label class="f">ป้อน ชิ้น/นาที/คน*<input type="number" id="bFr" step="5" min="5"></label>
+  <label class="f">คน S5 หยิบ/ตรวจ<input type="number" id="b5" min="1" max="4"></label>
+  <label class="f">S5 ชิ้น/นาที/คน*<input type="number" id="b5r" step="5" min="5"></label>
+  <label class="f">คนแพ็ค<input type="number" id="bPk" min="1" max="5"></label>
+  <label class="f">ตัวเลือก S5 กล้อง/คัดทิ้ง/ชั่ง<select id="bOpt"><option value="0">ไม่ใส่</option><option value="1">ใส่ (+75–140k)</option></select></label>
+ </div>
+ <p class="note">เวลาเฟรม B1 = N×(S3+S4)+index 1.0 s · B2 = max(N×S3, N×S4)+index ตามหัวข้อ 9.3 · OEE จำลองเป็นการหยุดเครื่องแบบสุ่ม · * อัตราคนป้อนและ S5 เป็นค่าสมมติ (Proposal ระบุ B1 ต้องป้อน ≈42 ชิ้น/นาที, B2 ≈79)</p>
+</div>
+
+<div class="lane" id="laneC">
+ <div class="lh"><h2><span class="tag" style="background:var(--taro)"></span>C · เครื่องหยอดแยมลงสายพาน + คนแปะ</h2><span class="live" id="liveC"></span></div>
+ <div class="fig"><canvas id="cvC"></canvas></div>
+ <div class="ctl">
+  <label class="f">คนแปะ (ฐาน + ฝา)<input type="number" id="cCp" min="1" max="8"></label>
+  <label class="f">s/ชิ้น แปะฐาน + ฝา*<input type="number" id="cTcp" step="0.1" min="0.5"></label>
+  <label class="f">จำนวนเครื่องหยอด<input type="number" id="cDepN" min="1" max="4"></label>
+  <label class="f">ราคาเครื่อง บาท/เครื่อง<input type="number" id="cPrice" step="1000" min="0"></label>
+  <label class="f">อุปกรณ์เสริม บาท<input type="number" id="cExtra" step="1000" min="0"></label>
+  <label class="f">เวลาหยอด s/ก้อน<input type="number" id="cDep" step="0.1" min="0.2"></label>
+  <label class="f">ความพร้อมเครื่อง %<input type="number" id="cAv" min="50" max="100"></label>
+  <label class="f">คนแพ็ค<input type="number" id="cPk" min="1" max="5"></label>
+ </div>
+ <p class="note">แบบ C ไม่อยู่ใน Proposal: เครื่องหยอดแยมเป็นก้อนลงบนสายพานเองโดยไม่ต้องมีคนคุม สายพานพาก้อนแยมไปให้คนแปะ คนแปะกดชิ้นฐานลงบนก้อนแยม แล้ววางฝากดเบา ๆ ราคาเครื่อง 41,000 บาท/เครื่องตามที่บริษัทแจ้ง อุปกรณ์เสริม (โต๊ะ ถาด) ใส่เพิ่มได้ * เวลาแปะ 5 วินาที/ชิ้นเป็นค่าประมาณ (รวมเวลาพักแล้ว) ต้องจับเวลาจริง เผือกคูณ 1.2</p>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 id="cmpH">เทียบผลต่อวัน (คำนวณจากกำลังของสถานีที่ช้าที่สุด)</h2>
+<div class="rows" id="bars"></div>
+<p class="note">เส้นแดง = เป้า · ค่าในตารางเป็นค่าคำนวณ (deterministic) ส่วนตัวเลขบนแอนิเมชันเป็นผลจำลองแบบสุ่ม จะแกว่งรอบค่านี้</p>
+<div class="scroll"><table id="cmp"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+<h2>เงินลงทุนแบบ C</h2>
+<div class="scroll"><table id="bomC"></table></div>
+<p class="note">ราคาเครื่องหยอดแยม 41,000 บาท/เครื่องตามที่บริษัทแจ้ง ไม่มี Gantry กล้อง/AI หรือระบบสุญญากาศ เพิ่มเครื่องได้ถ้าคนวางฐานเป็นคอขวด</p>
+</div>
+<div>
+<h2>เงินลงทุนแบบ B (Proposal ข้อ 14.2)</h2>
+<p>รวม 1,070,000–1,990,000 บาท ค่ากลาง 1,530,000 บาท ยังไม่รวม VAT และค่าตอบแทนนักวิจัย เป็นราคาเครื่องต้นแบบ (B1) · B2 เพิ่ม Gantry ชุดที่ 2 อีก 130,000–220,000 · ตัวเลือก S5 อีก 75,000–140,000</p>
+<details><summary>รายการ 18 ข้อ</summary><div class="scroll"><table id="bomB"></table></div></details>
+<h2 style="margin-top:18px">ข้อควรรู้ก่อนอ่านผล</h2>
+<p>Proposal ระบุเองว่า B ลดคนได้ไม่แน่นอน ประโยชน์หลักคือกำลังผลิตเพิ่ม ระยะคืนทุนจึงขึ้นกับกำไรต่อซองที่ขายได้เพิ่ม ถ้าตลาดรับไม่ถึง ให้ตั้งเป้าลดลงแล้วดูต้นทุนต่อซองแทน</p>
+<p>ทุกแบบใช้คนแพ็คชุดเดียวกัน ถ้าผลิตเกินกำลังแพ็ค คอขวดจะย้ายไปที่แพ็ค</p>
+</div>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(x,d=0)=>isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'–';
+const DEF={prod:'banana',hours:8,days:300,wage:500,target:1000,wrapSpd:60,wrapAv:90,bigT:12,margin:5,depr:5,maint:5,
+ aN:2,aT:9.6,aPk:1,
+ bVar:'B1',oee:75,bN:6,bS3:1.348,bS4:1.33,bF:1,bFr:50,b5:1,b5r:30,bPk:1,bOpt:'0',
+ cCp:2,cTcp:5,cDepN:1,cPrice:41000,cExtra:0,cDep:0.8,cAv:95,cPk:1};
+const P={...DEF};
+const BOMB=[['โครงและสายพาน Indexing (PU 560 mm × 4.5 m, SS304)',150000,250000],['เซอร์โวสายพาน 100 W + ไดรฟ์',12000,20000],['Gantry ร่วม: เสา คาน X linear guide',60000,100000],['Y arm 1,100 mm + Y carriage + drag chain',30000,50000],['เซอร์โว X 750 W + ไดรฟ์',25000,40000],['เซอร์โว Y 400 W + ไดรฟ์',18000,30000],['Z1 actuator (ball screw)',15000,30000],['Z2 voice-coil + ตัวควบคุม + สปริง',60000,120000],['หัวฉีดอุ่น + valve',25000,50000],['ระบบแยม: ปั๊ม ฮ็อปเปอร์ 10 L ท่ออุ่น heater 3 โซน',120000,250000],['ระบบสุญญากาศ + ถ้วยดูด bellows',25000,50000],['S2: กล้อง 5 MP + เลนส์ + แสง + hood',60000,100000],['Edge-AI computer + UPS',50000,90000],['PLC + EtherCAT motion + I/O + HMI',100000,180000],['ตู้ควบคุม + ระบบความปลอดภัย',80000,150000],['ฝาครอบ SS304 ถาดรองหยด โต๊ะ S1/S5',60000,120000],['วัสดุสิ้นเปลืองและตัวอย่างทดสอบ',30000,60000],['ค่าจ้างกลึง/ประกอบ/เดินสายไฟ',150000,300000]];
+const sum=(a,i)=>a.reduce((s,r)=>s+r[i],0);
+
+function prodF(){return P.prod==='taro'?{f:1.2,bag:10,name:'เผือก'}:{f:1,bag:12,name:'กล้วย'}}
+function frameB(){const N=P.bN;return P.bVar==='B1'?N*(P.bS3+P.bS4)+1:Math.max(N*P.bS3,N*P.bS4)+1}
+function build(k){
+ const {f,bag}=prodF(),N=P.bN;
+ const pk=n=>[{id:'wr',lb:'ห่อซองเล็ก BG-250XB',sh:'ห่อ',kind:'m',n:1,mean:60/P.wrapSpd,cv:.02,take:1,give:1,sw:1,cap:Infinity,avail:P.wrapAv/100,run:1800,wrap:true},
+  {id:'pk',lb:'แพ็คซองใหญ่',sh:'แพ็ค',kind:'h',n,mean:P.bigT,cv:.15,take:bag,give:1,sw:bag,cap:Infinity,bag:true}];
+ if(k==='A')return[{id:'sp',lb:'ป้ายแยม + ประกบ',sh:'ป้าย',kind:'h',n:P.aN,mean:P.aT*f,cv:.25,take:0,give:1,sw:1,cap:Infinity,prod:true},...pk(P.aPk)];
+ if(k==='B')return[{id:'fd',lb:'S1 ป้อนชิ้นงาน',sh:'ป้อน',kind:'h',n:P.bF,mean:60/P.bFr,cv:.2,take:0,give:1,sw:.5,cap:4*N},
+  {id:'mc',lb:P.bVar==='B1'?'S2–S4 Gantry ร่วม':'S2–S4 แยก Gantry',sh:'เครื่อง',kind:'m',n:1,mean:frameB(),cv:.02,take:2*N,give:N,sw:N,cap:3*N,avail:P.oee/100,run:300,prod:true,frame:true},
+  {id:'s5',lb:'S5 หยิบ/ตรวจ',sh:'S5',kind:'h',n:P.b5,mean:60/P.b5r,cv:.2,take:1,give:1,sw:1,cap:Infinity},...pk(P.bPk)];
+ return[{id:'dp',lb:'เครื่องหยอดแยมลงสายพาน',sh:'หยอด',kind:'m',n:P.cDepN,mean:P.cDep,cv:.03,take:0,give:1,sw:1,cap:12,avail:P.cAv/100,run:1500,dep:true},
+  {id:'cp',lb:'แปะฐาน + ฝา',sh:'แปะ',kind:'h',n:P.cCp,mean:P.cTcp*f,cv:.2,take:1,give:1,sw:1,cap:Infinity,prod:true},...pk(P.cPk)];
+}
+function analyse(k){
+ const T=P.hours*3600,st=build(k);
+ st.forEach(s=>s.capDay=s.n*T/s.mean*s.sw*(s.avail||1));
+ const thru=Math.min(...st.map(s=>s.capDay));const bi=st.findIndex(s=>s.capDay===thru);
+ const hc=st.filter(s=>s.kind==='h').reduce((a,s)=>a+s.n,0);
+ let lo=0,hi=0;
+ if(k==='B'){lo=sum(BOMB,1);hi=sum(BOMB,2);if(P.bVar==='B2'){lo+=130000;hi+=220000}if(P.bOpt==='1'){lo+=75000;hi+=140000}}
+ if(k==='C'){lo=hi=P.cDepN*P.cPrice+P.cExtra}
+ const capex=k==='B'?(P.bVar==='B2'?1705000:1530000)+(P.bOpt==='1'?107500:0):(lo+hi)/2;
+ const wd=P.wage*(Math.min(P.hours,8)/8+Math.max(0,P.hours-8)/8*1.5);
+ const lab=hc*wd*P.days,mt=capex*P.maint/100,dep=capex/P.depr;
+ const bags=thru/prodF().bag;
+ const np=Math.min(...st.filter(s=>!s.bag).map(s=>s.capDay))/prodF().bag;
+ return{st,thru,bi,hc,lo,hi,capex,lab,mt,dep,bags,np,cpb:(lab+mt+dep)/(bags*P.days)};
+}
+
+/* ---------- discrete-event (time-stepped) simulation ---------- */
+let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+const logn=(m,cv)=>{const s=Math.sqrt(Math.log(1+cv*cv));return Math.exp(Math.log(m)-s*s/2+s*gauss())};
+const expo=m=>-m*Math.log(rnd()+1e-12);
+function newSim(k){
+ const st=build(k).map(s=>({...s,sv:Array.from({length:s.n},()=>({m:'idle',t:0,d:1,o:0})),busy:0,down:false,tm:s.avail<1?expo(s.run):0,stops:0}));
+ return{k,st,buf:new Array(st.length+1).fill(0),made:0,t:0};
+}
+function step(S,dt){
+ S.t+=dt;const st=S.st,b=S.buf,L=st.length;
+ for(let i=L-1;i>=0;i--){const s=st[i];
+  if(s.avail<1){s.tm-=dt;if(s.tm<=0){s.down=!s.down;if(s.down)s.stops++;s.tm=logn(s.down?s.run*(1-s.avail)/s.avail:s.run,.5)}}
+  if(s.down)continue;
+  for(const v of s.sv){
+   if(v.m==='busy'){v.t+=dt;s.busy+=dt;if(v.t>=v.d){v.o=v.t-v.d;v.m='done'}}
+   if(v.m==='done'){if(b[i+1]+s.give<=s.cap){b[i+1]+=s.give;if(s.prod)S.made+=s.give;v.m='idle'}else v.o=0}
+   if(v.m==='idle'&&(i===0||b[i]>=s.take)){if(i>0)b[i]-=s.take;v.m='busy';v.d=logn(s.mean,s.cv);v.t=v.o;v.o=0}
+  }
+ }
+}
+let sims={},playing=false,speed=1,last=0;
+function reset(){seed=7;sims={A:newSim('A'),B:newSim('B'),C:newSim('C')};playing=false;$('play').textContent='▶ เล่น';drawAll();live();rebuild3()}
+function advance(sec){const T=P.hours*3600;for(const k in sims){const S=sims[k];let r=Math.min(sec,T-S.t);while(r>0){const d=Math.min(.02,r);step(S,d);r-=d}}}
+function loop(ts){if(!playing)return;const dt=Math.min(.1,(ts-last)/1000||0);last=ts;advance(dt*speed);drawAll();live();
+ if(sims.A.t>=P.hours*3600-1e-6){playing=false;$('play').textContent='▶ เล่น';return}requestAnimationFrame(loop)}
+
+/* ---------- drawing ---------- */
+let C={};
+function colors(){const cs=getComputedStyle(document.body),g=n=>cs.getPropertyValue(n).trim();const tmp=document.createElement('i');document.body.appendChild(tmp);
+ const r=n=>{tmp.style.color=`var(${n})`;return getComputedStyle(tmp).color};C={ink:r('--ink'),mute:r('--mute'),rule:r('--rule'),panel:r('--panel'),bg:r('--bg'),tam:r('--tam'),ban:r('--ban'),taro:r('--taro'),steel:r('--steel'),red:r('--red'),ok:r('--ok')};tmp.remove()}
+const LC={A:'tam',B:'steel',C:'taro'};
+function draw(k){
+ const cv=$('cv'+k),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+ if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ const S=sims[k],an=analyse(k),st=S.st,L=st.length,narrow=W<560;
+ const gap=narrow?30:54,sink=narrow?46:78,mach=st.some(s=>s.frame)?1.6:1;
+ const units=st.reduce((a,s)=>a+(s.frame?mach:1),0),bw=(W-gap*L-sink)/units;
+ const top=26,bh=H-top-44,pieceC=P.prod==='taro'?C.taro:C.ban;
+ x.font=`${narrow?13:14}px "IBM Plex Sans Thai",sans-serif`;x.textBaseline='alphabetic';
+ let px=0;const lc=C[LC[k]];
+ st.forEach((s,i)=>{
+  const w=bw*(s.frame?mach:1);
+  // buffer before station
+  if(i>0){const n=S.buf[i];x.fillStyle=C.mute;x.textAlign='center';x.fillText(fmt(n),px-gap/2,top+bh/2-16);
+   for(let j=0;j<Math.min(n,8);j++){x.beginPath();x.arc(px-gap/2-6+(j%2)*12,top+bh/2-2+Math.floor(j/2)*9,3.5,0,7);x.fillStyle=(k==='B'&&i===1)||(k==='C'&&i===1)?pieceC:C.tam;x.fill()}
+   x.strokeStyle=C.rule;x.beginPath();x.moveTo(px-gap+4,top+bh-6);x.lineTo(px-4,top+bh-6);x.stroke();
+   x.fillStyle=C.mute;x.beginPath();x.moveTo(px-4,top+bh-10);x.lineTo(px+1,top+bh-6);x.lineTo(px-4,top+bh-2);x.fill()}
+  const bot=i===an.bi;
+  x.fillStyle=C.panel;x.fillRect(px,top,w,bh);
+  x.lineWidth=bot?3:1;x.strokeStyle=s.down?C.red:bot?C.red:C.rule;x.strokeRect(px+.5,top+.5,w-1,bh-1);x.lineWidth=1;
+  x.fillStyle=C.ink;x.textAlign='left';let lb=narrow?s.sh:s.lb;while(lb.length>2&&x.measureText(lb).width>w)lb=lb.slice(0,-1);x.fillText(lb,px,top-8);
+  const cx=px+w/2,cy=top+bh/2;
+  if(s.frame){const N=P.bN,v=s.sv[0],p=v.m==='busy'?v.t/v.d:v.m==='done'?1:0,fr=S.st[1].mean,idx=1/fr,B1=P.bVar==='B1';
+   const cols=Math.min(N,3),rows=Math.ceil(N/cols),cw=(w-16)/cols,ch=(bh-30)/rows,r=Math.max(4,Math.min(cw,ch)/3.4);
+   const jamP=B1?p/((1-idx)*P.bS3/(P.bS3+P.bS4)):p/(1-idx),capP=B1?(p-(1-idx)*P.bS3/(P.bS3+P.bS4))/((1-idx)*P.bS4/(P.bS3+P.bS4)):p/(1-idx);
+   for(let j=0;j<N;j++){const gx=px+8+cw*(j%cols)+cw/2,gy=top+10+ch*Math.floor(j/cols)+ch/2;
+    if(v.m==='idle'){x.strokeStyle=C.rule;x.beginPath();x.arc(gx,gy,r,0,7);x.stroke();continue}
+    x.fillStyle=pieceC;x.beginPath();x.arc(gx,gy,r,0,7);x.fill();
+    if(jamP*N>j){x.fillStyle=C.tam;x.beginPath();x.arc(gx,gy,r*.55,0,7);x.fill()}
+    if(capP*N>j){x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.arc(gx,gy,r+2,0,7);x.stroke();x.lineWidth=1}}
+   if(!narrow||s.down){x.fillStyle=s.down?C.red:C.mute;x.textAlign='center';x.fillText(s.down?(narrow?'หยุด':'หยุด (OEE)'):v.m==='busy'?(B1?(capP>0?'Z2 ประกบ':'Z1 จ่ายแยม'):'Z1+Z2 ทำพร้อมกัน'):v.m==='done'?'รอ S5':'รอชิ้นงาน',cx,top+bh-8)}
+  }else{
+   const n=s.n,per=Math.max(1,Math.floor((w-8)/32)),rr=Math.max(4,Math.min(13,(w-8)/per/2-3,(bh-24)/Math.ceil(n/per)/2-4));
+   s.sv.forEach((v,j)=>{const gx=px+w/2+((j%per)-(Math.min(n,per)-1)/2)*(rr*2+5),gy=cy-6+Math.floor(j/per)*(rr*2+6)-(Math.ceil(n/per)-1)*(rr+3);
+    const busy=v.m==='busy';
+    if(s.kind==='m'){x.fillStyle=s.down?C.red:C.steel;x.fillRect(gx-rr,gy-rr,rr*2,rr*2);if(busy&&s.dep){x.fillStyle=C.tam;x.beginPath();x.arc(gx,gy+rr+4+6*(v.t/v.d),3,0,7);x.fill()}}
+    else{x.fillStyle=busy?lc:v.m==='done'?C.mute:C.bg;x.strokeStyle=lc;x.beginPath();x.arc(gx,gy,rr,0,7);x.fill();x.stroke();
+     if(busy){x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.arc(gx,gy,rr+3,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(1,v.t/v.d));x.stroke();x.lineWidth=1}}});
+   if(s.down){x.fillStyle=C.red;x.textAlign='center';x.fillText('หยุด',cx,top+bh-8)}
+  }
+  // utilisation bar
+  const u=S.t>0?s.busy/(s.n*S.t):0;x.fillStyle=C.rule;x.fillRect(px,top+bh+8,w,6);x.fillStyle=bot?C.red:lc;x.fillRect(px,top+bh+8,w*Math.min(1,u),6);
+  x.fillStyle=bot?C.red:C.mute;x.textAlign='left';x.fillText((narrow?'':'ใช้งาน ')+fmt(u*100)+'%',px,top+bh+30);
+  px+=w+gap;
+ });
+ // sink
+ const sx=W-sink+4;x.fillStyle=lc;x.beginPath();x.moveTo(sx+6,top+14);x.lineTo(W-6,top+14);x.lineTo(W-10,top+bh-10);x.lineTo(sx+10,top+bh-10);x.closePath();x.globalAlpha=.18;x.fill();x.globalAlpha=1;x.strokeStyle=lc;x.stroke();
+ x.fillStyle=C.ink;x.textAlign='center';x.font=`700 ${narrow?16:22}px "IBM Plex Sans Thai",sans-serif`;x.fillText(fmt(S.buf[L]),sx+(sink-4)/2,top+bh/2+6);
+ x.font=`${narrow?13:14}px "IBM Plex Sans Thai",sans-serif`;x.fillStyle=C.mute;x.fillText(narrow?'ซอง':'ซองใหญ่',sx+(sink-4)/2,top+bh/2+26);
+}
+function drawAll(){for(const k of['A','B','C'])draw(k)}
+function live(){const T=P.hours*3600;const t=sims.A.t,mm=Math.round(t/60),h=8+Math.floor(mm/60);$('clock').textContent=`${String(h).padStart(2,'0')}:${String(mm%60).padStart(2,'0')}${t>=T-1e-6?' จบวัน':''}`;
+ for(const k of['A','B','C']){const S=sims[k],pr=S.t>60?S.buf[S.st.length]/S.t*T:0;$('live'+k).innerHTML=`ประกบแล้ว <b>${fmt(S.made)}</b> ชิ้น · <b>${fmt(S.buf[S.st.length])}</b> ซอง · คาดทั้งวัน ${S.t>60?fmt(pr):'–'} ซอง`}}
+
+/* ---------- comparison ---------- */
+function render(){
+ const R={A:analyse('A'),B:analyse('B'),C:analyse('C')},pf=prodF(),tg=P.target;
+ const names={A:'A คนป้าย',B:'B '+P.bVar+' Proposal',C:'C หยอด+คน'};
+ const hit=Object.keys(R).filter(k=>R[k].bags>=tg);
+ $('hl').textContent=hit.length?`${pf.name} ${P.hours} ชม.: ${hit.map(k=>names[k].split(' ')[0]+(k==='B'?P.bVar.slice(1):'')).join(' และ ')} ถึงเป้า ${fmt(tg)} ซองใหญ่/วัน`:`${pf.name} ${P.hours} ชม.: ยังไม่มีแบบใดถึง ${fmt(tg)} ซองใหญ่/วัน`;
+ $('hs').textContent=`A ${fmt(R.A.bags)} · B ${fmt(R.B.bags)} · C ${fmt(R.C.bags)} ซองใหญ่/วัน — เงินลงทุน A 0 · B ${fmt(R.B.capex/1e6,2)} ล้าน · C ${fmt(R.C.capex/1e6,2)} ล้านบาท`;
+ const mx=Math.max(tg,...Object.values(R).map(r=>r.bags))*1.08;
+ $('bars').innerHTML=Object.keys(R).map(k=>`<div class="row"><span>${names[k]}</span><div class="track"><div class="fill" style="width:${R[k].bags/mx*100}%;background:var(--${LC[k]})"></div><div class="tgt" style="left:${tg/mx*100}%"></div></div><span class="val">${fmt(R[k].bags)} ซอง</span></div>`).join('');
+ const pb=k=>{if(k==='A')return'–';const r=R[k],a=R.A,ben=(r.bags-a.bags)*P.margin*P.days-(r.lab-a.lab)-r.mt;return ben>0?fmt(r.capex/ben,1)+' ปี':'ไม่คืนทุน'};
+ const row=(h,f)=>`<tr><td>${h}</td>${['A','B','C'].map(k=>`<td class="n">${f(R[k],k)}</td>`).join('')}</tr>`;
+ $('cmp').innerHTML=`<thead><tr><th></th><th>A แบบเดิม</th><th>B ${P.bVar} Proposal</th><th>C หยอด + คนแปะ</th></tr></thead><tbody>`+
+  row('ชิ้นประกบ/วัน',r=>fmt(r.thru))+row('ซองใหญ่/วัน',r=>fmt(r.bags))+row('ซองใหญ่/วัน ถ้าคนแพ็คไม่จำกัด',r=>fmt(r.np))+row('% ของเป้า',r=>`<span class="${r.bags>=tg?'okc':'bn'}">${fmt(r.bags/tg*100)}%</span>`)+
+  row('เทียบแบบเดิม',r=>fmt(r.thru/R.A.thru,2)+'×')+row('คอขวด',r=>`<span class="bn">${r.st[r.bi].lb}</span>`)+
+  row('จำนวนคน',r=>fmt(r.hc))+row('ค่าแรง/ปี (บาท)',r=>fmt(r.lab))+
+  row('เงินลงทุน (บาท)',(r,k)=>k==='A'?'0':r.lo===r.hi?fmt(r.capex):`${fmt(r.capex)}<br><span class="sub">${fmt(r.lo/1e3)}–${fmt(r.hi/1e3)}k</span>`)+
+  row('ค่าบำรุงรักษา/ปี',r=>fmt(r.mt))+row('ต้นทุนแรงงาน+เครื่องต่อซองใหญ่',r=>fmt(r.cpb,2)+' บาท')+
+  row(`คืนทุนเทียบ A (กำไร ${P.margin} บาท/ซอง)`,(r,k)=>pb(k))+'</tbody>';
+ $('cmpH').textContent=`เทียบผลต่อวัน: ${pf.name}, ${P.hours} ชม., OEE เครื่อง B ${P.oee}%`;
+ $('bomC').innerHTML=`<thead><tr><th>รายการ</th><th>จำนวน</th><th>บาท</th></tr></thead><tbody><tr><td>เครื่องหยอดแยมเป็นก้อน @ ${fmt(P.cPrice)}</td><td class="n">${fmt(P.cDepN)}</td><td class="n">${fmt(P.cDepN*P.cPrice)}</td></tr><tr><td>อุปกรณ์เสริม (โต๊ะ ถาด ฯลฯ)</td><td class="n"></td><td class="n">${fmt(P.cExtra)}</td></tr><tr><td><b>รวม</b></td><td></td><td class="n"><b>${fmt(R.C.capex)}</b></td></tr></tbody>`;
+}
+const tb=(a)=>`<thead><tr><th>รายการ</th><th>ต่ำ</th><th>สูง</th></tr></thead><tbody>${a.map(r=>`<tr><td style="text-align:left">${r[0]}</td><td class="n">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td></tr>`).join('')}<tr><td><b>รวม</b></td><td class="n"><b>${fmt(sum(a,1))}</b></td><td class="n"><b>${fmt(sum(a,2))}</b></td></tr></tbody>`;
+$('bomB').innerHTML=tb(BOMB);
+
+/* ---------- 3D view (three.js) ---------- */
+let rebuild3=()=>{};
+let view3='B';try{view3=localStorage.getItem('jamsim.view')||'B'}catch(e){}
+const T3=window.THREE;
+if(!T3||!T3.OrbitControls){$('v3msg').textContent='โหลด three.js ไม่ได้ จึงแสดงเฉพาะแผนผังด้านล่าง';$('cam3').hidden=true;$('camP').hidden=true}
+else{
+if(T3.ColorManagement)T3.ColorManagement.legacyMode=false;
+const V=(x=0,y=0,z=0)=>new T3.Vector3(x,y,z);
+const cl=(t,a=0,b=1)=>Math.min(b,Math.max(a,t));
+const sm=t=>{t=cl(t);return t*t*(3-2*t)};
+function track(p,keys){if(p<=keys[0][0])return keys[0][1].clone();for(let i=1;i<keys.length;i++){const[a,va]=keys[i-1],[b,vb]=keys[i];if(p<=b)return va.clone().lerp(vb,sm((p-a)/((b-a)||1)))}return keys[keys.length-1][1].clone()}
+const fig=$('fig3'),cv3=$('c3');
+const rd=new T3.WebGLRenderer({canvas:cv3,antialias:true});
+rd.setPixelRatio(Math.min(devicePixelRatio||1,2));rd.shadowMap.enabled=true;rd.shadowMap.type=T3.PCFSoftShadowMap;
+rd.outputEncoding=T3.sRGBEncoding;rd.toneMapping=T3.ACESFilmicToneMapping;rd.toneMappingExposure=1.0;
+const scene=new T3.Scene();
+const cam=new T3.PerspectiveCamera(38,1,.05,60);
+const ctr=new T3.OrbitControls(cam,cv3);ctr.enableDamping=true;ctr.maxPolarAngle=Math.PI*.49;ctr.minDistance=.5;ctr.maxDistance=12;
+if(T3.RoomEnvironment){const pm=new T3.PMREMGenerator(rd);scene.environment=pm.fromScene(new T3.RoomEnvironment(),.04).texture;scene.traverse(()=>{})}
+scene.add(new T3.HemisphereLight(0xfff6ea,0x6b5a4a,.3));
+const sun=new T3.DirectionalLight(0xfff4e6,1.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:20});sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;scene.add(sun,sun.target);
+function ctex(draw,w=128){const c=document.createElement('canvas');c.width=c.height=w;draw(c.getContext('2d'),w);const t=new T3.CanvasTexture(c);t.encoding=T3.sRGBEncoding;t.anisotropy=4;return t}
+const rr=Math.random;
+const texBan=ctex((g,w)=>{const r=g.createRadialGradient(w/2,w/2,w*.08,w/2,w/2,w/2);r.addColorStop(0,'#f3d27a');r.addColorStop(.7,'#dda63c');r.addColorStop(1,'#a2651d');g.fillStyle=r;g.fillRect(0,0,w,w);g.strokeStyle='rgba(140,85,25,.35)';g.lineWidth=2;for(let i=0;i<5;i++){g.beginPath();g.arc(w/2,w/2,w*(.1+.07*i),0,7);g.stroke()}for(let i=0;i<60;i++){g.fillStyle='rgba(110,60,15,.3)';g.fillRect(rr()*w,rr()*w,2,2)}});
+const texTaro=ctex((g,w)=>{g.fillStyle='#ece0f1';g.fillRect(0,0,w,w);for(let i=0;i<260;i++){g.fillStyle=`rgba(${110+rr()*40|0},70,${150+rr()*50|0},${.25+rr()*.4})`;g.beginPath();g.arc(rr()*w,rr()*w,1+rr()*2.5,0,7);g.fill()}g.strokeStyle='rgba(160,115,60,.7)';g.lineWidth=8;g.strokeRect(0,0,w,w)});
+const texFloor=ctex((g,w)=>{g.fillStyle='#b7bcb3';g.fillRect(0,0,w,w);for(let i=0;i<900;i++){const v=rr()*40-20|0;g.fillStyle=`rgba(${128+v},${133+v},${124+v},.35)`;g.fillRect(rr()*w,rr()*w,2,2)}g.strokeStyle='rgba(90,95,88,.35)';g.lineWidth=2;g.strokeRect(0,0,w,w)},256);
+texFloor.wrapS=texFloor.wrapT=T3.RepeatWrapping;texFloor.repeat.set(20,20);
+function beltTex(){const t=ctex((g,w)=>{g.fillStyle='#3a84c6';g.fillRect(0,0,w,w);g.fillStyle='rgba(255,255,255,.13)';g.fillRect(0,0,5,w);for(let i=0;i<400;i++){g.fillStyle='rgba(0,0,0,.06)';g.fillRect(rr()*w,rr()*w,1,1)}});t.wrapS=t.wrapT=T3.RepeatWrapping;return t}
+const mk=(c,r=.55,m=0,o={})=>new T3.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
+const M={ss:mk(0xd5dade,.28,.85),ssD:mk(0x9aa1a8,.4,.8),floor:mk(0xffffff,.85,0,{map:texFloor}),wall:mk(0xcfcac0,.95),wallB:mk(0x6f978e,.9),
+ coat:mk(0xe4e7ea,.9),skin:mk(0xd6a07a,.7),glove:mk(0x4d93da,.45),net:mk(0xdfe6ef,.95),mask:mk(0x9fcbed,.9),pants:mk(0x3a4352,.85),boot:mk(0xf4f4f4,.5),eye:mk(0x231a15,.4),
+ jam:new T3.MeshPhysicalMaterial({color:0x5e260a,roughness:.16,clearcoat:1,clearcoatRoughness:.08}),
+ ban:mk(0xffffff,.6,0,{map:texBan}),banS:mk(0xc4862a,.7),taro:mk(0xffffff,.75,0,{map:texTaro}),taroS:mk(0xb58c5a,.8),
+ heat:mk(0xd8561f,.45,.2),blk:mk(0x26292e,.45,.25),alu:mk(0xc1c6cc,.35,.7),yel:mk(0xf2c230,.6),
+ glass:new T3.MeshPhysicalMaterial({color:0xdfefff,transparent:true,opacity:.14,roughness:.05,depthWrite:false}),
+ bag:new T3.MeshPhysicalMaterial({color:0xf6ead2,transparent:true,opacity:.5,roughness:.25}),bagFill:mk(0xd9a13d,.75),crate:mk(0x2f6fae,.6),cup:mk(0x7d8c99,.6),screen:mk(0x103018,.4,0,{emissive:0x2fe070,emissiveIntensity:.8})};
+const apron={A:mk(0x8a4520,.7),B:mk(0x2b6a99,.7),C:mk(0x7b5ea7,.7),P:mk(0x5d6b3a,.7)};
+const G={b:new T3.CylinderGeometry(.027,.026,.006,28),sq:new T3.BoxGeometry(.046,.006,.046),tri:new T3.CylinderGeometry(.034,.034,.006,3),semi:new T3.CylinderGeometry(.031,.031,.006,24,1,false,0,Math.PI),
+ jam:new T3.CylinderGeometry(.02,.02,.004,22),bead:new T3.SphereGeometry(.0062,10,8),blob:new T3.SphereGeometry(.015,16,12)};
+G.bead.scale(1,.6,1);G.blob.scale(1,.7,1);
+const keepGeo=new Set(Object.values(G));
+const floor=new T3.Mesh(new T3.PlaneGeometry(40,40),M.floor);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const wall=new T3.Mesh(new T3.PlaneGeometry(40,4),M.wall);wall.position.set(0,2,-2.6);scene.add(wall);
+const wallB=new T3.Mesh(new T3.PlaneGeometry(40,1.1),M.wallB);wallB.position.set(0,.55,-2.59);scene.add(wallB);
+keepGeo.add(floor.geometry);keepGeo.add(wall.geometry);keepGeo.add(wallB.geometry);
+function add(p,geo,mat,x=0,y=0,z=0){const o=new T3.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+const BX=(w,h,d)=>new T3.BoxGeometry(w,h,d),CY=(a,b,h,s=20)=>new T3.CylinderGeometry(a,b,h,s);
+function table(p,x,z,w,d,h=.9){const g=new T3.Group();g.position.set(x,0,z);p.add(g);add(g,BX(w,.03,d),M.ss,0,h-.015,0);for(const a of[-1,1])for(const b of[-1,1])add(g,CY(.018,.018,h-.03,10),M.ss,a*(w/2-.05),(h-.03)/2,b*(d/2-.05));add(g,BX(w-.08,.015,d-.08),M.ssD,0,.16,0);return g}
+function tray(p,x,y,z,w=.22,d=.16){const g=new T3.Group();g.position.set(x,y,z);p.add(g);add(g,BX(w,.004,d),M.ss,0,.002,0);for(const s of[-1,1]){add(g,BX(w,.02,.004),M.ss,0,.01,s*d/2);add(g,BX(.004,.02,d),M.ss,s*w/2,.01,0)}return g}
+function tape(p,x0,z0,x1,z1){const w=.05;for(const[a,b,c,d]of[[x0,z0,x1,z0],[x0,z1,x1,z1],[x0,z0,x0,z1],[x1,z0,x1,z1]]){const m=add(p,BX(Math.abs(c-a)+w,.002,Math.abs(d-b)+w),M.yel,(a+c)/2,.001,(b+d)/2);m.castShadow=false}}
+const shapes=i=>P.prod==='taro'?(i%2?['tri','semi']:['sq','sq']):['b','b'];
+function piece(sh){const m=sh==='b'?new T3.Mesh(G.b,[M.banS,M.ban,M.ban]):sh==='sq'?new T3.Mesh(G.sq,M.taro):new T3.Mesh(G[sh],[M.taroS,M.taro,M.taro]);m.castShadow=m.receiveShadow=true;return m}
+function sandwich(i=0,blob=false){const g=new T3.Group();const sh=shapes(i);const base=piece(sh[0]);base.position.y=.003;g.add(base);
+ const jam=blob?add(g,G.blob,M.jam,0,.012,0):add(g,G.jam,M.jam,0,.0075,0);const top=piece(sh[1]);top.position.y=blob?.019:.0115;g.add(top);return{g,base,jam,top}}
+
+/* people: 2-bone IK arms driven by hand targets */
+const DOWN=V(0,-1,0);
+function worker(root,x,z,ry,apr){
+ const g=new T3.Group();g.position.set(x,0,z);g.rotation.y=ry;root.add(g);
+ for(const s of[-1,1]){add(g,new T3.CapsuleGeometry(.062,.6,4,10),M.pants,s*.085,.43,0);add(g,BX(.1,.07,.2),M.boot,s*.085,.035,.03)}
+ const sp=new T3.Group();sp.position.y=.82;g.add(sp);
+ add(sp,new T3.CapsuleGeometry(.16,.34,6,18),M.coat,0,.3,0).scale.z=.72;
+ add(sp,BX(.27,.46,.012),apr,0,.2,.118);
+ add(sp,CY(.045,.05,.08,12),M.skin,0,.62,0);
+ const hd=new T3.Group();hd.position.y=.74;sp.add(hd);
+ add(hd,new T3.SphereGeometry(.095,22,16),M.skin);
+ add(hd,new T3.SphereGeometry(.102,22,12,0,Math.PI*2,0,Math.PI*.52),M.net,0,.012,-.006);
+ add(hd,BX(.11,.055,.03),M.mask,0,-.04,.085);
+ for(const s of[-1,1])add(hd,new T3.SphereGeometry(.011,8,6),M.eye,s*.034,.018,.088);
+ const arms=[-1,1].map(s=>{const sh=new T3.Group();sh.position.set(s*.2,.5,0);sp.add(sh);add(sh,new T3.CapsuleGeometry(.045,.2,4,10),M.coat,0,-.14,0);
+  const el=new T3.Group();el.position.y=-.28;sh.add(el);add(el,new T3.CapsuleGeometry(.04,.18,4,10),M.coat,0,-.12,0);
+  const hand=new T3.Group();hand.position.y=-.28;el.add(hand);add(hand,new T3.SphereGeometry(.042,12,10),M.glove);return{sh,el,hand,x:s,cur:null}});
+ g.updateMatrixWorld(true);
+ const w={g,sp,hd,arms};w.at=(a,b,c)=>g.localToWorld(V(a,b,c));
+ w.rest=[w.at(-.17,.97,.2),w.at(.17,.97,.2)];arms.forEach((a,i)=>{a.cur=w.rest[i].clone()});
+ return w;
+}
+function reach(w,a,T){
+ const S=a.sh.getWorldPosition(V()),pq=a.sh.parent.getWorldQuaternion(new T3.Quaternion());
+ const L1=.28,L2=.28,v=T.clone().sub(S),d=cl(v.length(),.1,L1+L2-.003),dir=v.normalize();
+ const wq=w.g.quaternion,pole=V(0,0,-.7).applyQuaternion(wq).addScaledVector(V(a.x,0,0).applyQuaternion(wq),.9).add(V(0,-.5,0));
+ const n=V().crossVectors(dir,pole);if(n.lengthSq()<1e-8)n.set(1,0,0);n.normalize();
+ const al=Math.acos(cl((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),be=Math.acos(cl((L1*L1+L2*L2-d*d)/(2*L1*L2),-1,1));
+ const u=dir.clone().applyAxisAngle(n,al),pinv=pq.clone().invert();
+ a.sh.quaternion.setFromUnitVectors(DOWN,u.applyQuaternion(pinv));
+ const swq=pq.multiply(a.sh.quaternion).invert();a.el.quaternion.setFromAxisAngle(n.applyQuaternion(swq),-(Math.PI-be));
+}
+function pose(w,tA,tB,dt,lean,look){
+ const k=1-Math.exp(-dt*16);w.sp.rotation.x+=((lean||.04)-w.sp.rotation.x)*k;w.g.updateMatrixWorld(true);
+ [tA,tB].forEach((t,i)=>{const a=w.arms[i];a.cur.lerp(t||w.rest[i],k);reach(w,a,a.cur)});
+ const lt=w.g.worldToLocal((look||w.arms[0].cur.clone().lerp(w.arms[1].cur,.5)).clone()),hp=w.g.worldToLocal(w.hd.getWorldPosition(V()));
+ w.hd.rotation.y+=(cl(Math.atan2(lt.x-hp.x,lt.z-hp.z),-.7,.7)-w.hd.rotation.y)*k;
+ w.hd.rotation.x+=(cl(Math.atan2(hp.y-lt.y,Math.hypot(lt.x-hp.x,lt.z-hp.z))-w.sp.rotation.x,-.2,.8)-w.hd.rotation.x)*k;
+}
+const hand=(w,i)=>w.arms[i].hand.getWorldPosition(V());
+const pv=v=>v&&v.m==='busy'?v.t/v.d:-1;
+
+/* small-bag flow wrapper (BG-250XB, already owned) + big-bag packing, shared by A, B, C */
+const pouchM=new T3.MeshPhysicalMaterial({color:0xf4f1ea,transparent:true,opacity:.5,roughness:.15,depthWrite:false});
+function pouch(){const g=new T3.Group();const pc=piece(shapes(0)[0]);pc.scale.set(.85,1,.85);pc.position.y=.006;g.add(pc);const b=add(g,BX(.085,.018,.07),pouchM,0,.009,0);b.castShadow=false;
+ for(const s of[-1,1])add(g,BX(.012,.004,.07),mk(0xffffff,.6),s*.046,.006,0);return g}
+let packCam=null;
+function mkPack2(root,x0,z){
+ const zc=z+.42,Y=.85,bx=x0+1.22,tx=bx+1.35,feedX=x0+.12,bagX=bx+1.07;
+ packCam=[V(bx+.3,1.95,zc+2.3),V(bx+.3,.95,zc-.15)];
+ add(root,BX(1.05,.06,.16),M.ss,x0+.45,Y-.03,zc);for(const s of[-1,1])add(root,BX(1.05,.03,.012),M.ss,x0+.45,Y+.015,zc+s*.075);
+ for(const lx of[x0+.02,x0+.88])for(const s of[-1,1])add(root,BX(.04,Y-.06,.04),M.ss,lx,(Y-.06)/2,zc+s*.06);
+ const lugs=[];for(let k=0;k<10;k++)lugs.push(add(root,BX(.008,.022,.1),M.blk,x0+k*.105,Y+.012,zc));
+ add(root,BX(.46,.78,.5),M.ss,bx,.39,zc+.02);add(root,BX(.3,.2,.28),new T3.MeshPhysicalMaterial({color:0x2d6fd6,transparent:true,opacity:.55,roughness:.2}),bx,Y+.1,zc);add(root,BX(.36,.05,.32),M.ssD,bx,Y+.225,zc);
+ const roll=add(root,CY(.13,.13,.24,28),mk(0xe8eef2,.3,.1),x0+.92,.55,zc+.05);roll.rotation.x=Math.PI/2;
+ const pn=new T3.Group();pn.position.set(bx-.05,Y+.4,zc+.3);root.add(pn);add(pn,BX(.04,.4,.04),M.ss,0,-.2,0);add(pn,BX(.42,.24,.08),M.ss,0,.1,0);add(pn,BX(.16,.1,.005),M.screen,.08,.1,.043);
+ const lamp=mk(0x333333,.4,0,{emissive:0x23e05a,emissiveIntensity:0});add(pn,CY(.02,.02,.04,12),lamp,-.14,.25,0);
+ add(root,BX(.5,.04,.16),mk(0x55606a,.6),bx+.48,Y-.02,zc);add(root,BX(.04,Y-.04,.04),M.ss,bx+.68,(Y-.04)/2,zc);
+ add(root,BX(.04,Y-.06,.04),M.ss,bx+.86,(Y-.06)/2,zc);const bin=tray(root,bx+.86,Y-.06,zc,.26,.22),pouches=[];
+ for(let k=0;k<24;k++){const pc=pouch();pc.position.set(-.08+(k%3)*.08,.006+Math.floor(k/9)*.02,-.06+(Math.floor(k/3)%3)*.06);pc.rotation.y=((k*1.7)%.6)-.3;bin.add(pc);pouches.push(pc)}
+ table(root,tx,zc,.6,.5);
+ const bg=new T3.Group();bg.position.set(tx-.08,.9,zc-.02);root.add(bg);const bag=add(bg,BX(.17,.24,.06),M.bag,0,.12,0);bag.castShadow=false;
+ const fill=add(bg,BX(.15,.22,.045),M.bagFill,0,.005,0);fill.geometry.translate(0,.11,0);
+ const cr=new T3.Group();cr.position.set(tx+.62,0,zc);root.add(cr);add(cr,BX(.46,.02,.36),M.crate,0,.01,0);
+ for(const s of[-1,1]){add(cr,BX(.46,.26,.02),M.crate,0,.13,s*.17);add(cr,BX(.02,.26,.36),M.crate,s*.22,.13,0)}
+ const stack=[];for(let i=0;i<24;i++)stack.push(add(cr,BX(.19,.035,.15),M.bagFill,-.1+(i%2)*.2,.04+Math.floor(i/4)*.04,-.08+(Math.floor(i/2)%2)*.16));
+ const w=worker(root,bagX,z,0,apron.P);
+ const heldP=pouch(),inM=sandwich(0),outP=pouch();root.add(heldP,inM.g,outP);
+ const pool=[],q=[];let lug=0;
+ const get=()=>{let t=pool.pop();if(!t){t=sandwich(0);root.add(t.g)}t.g.visible=true;t.g.position.set(x0+.1,Y+.02,zc);return t};
+ const qP=k=>V(x0+.9-.105*k,Y+.02,zc);
+ return{labels:[['ห่อซองเล็ก BG-250XB (มีอยู่แล้ว)',V(bx,1.55,zc)],['ใส่ซองใหญ่',V(bagX,1.76,z)]],
+ upd(S,dt){
+  const st=S.st,L=st.length,wr=st[L-2],ps=st[L-1],bIn=S.buf[L-2],bW=S.buf[L-1],bags=S.buf[L];
+  const per=prodF().bag,wv=wr.sv[0],run=wv.m==='busy'&&!wr.down;
+  const n=Math.min(bIn,9);while(q.length>n){const t=q.shift();t.g.visible=false;pool.push(t)}while(q.length<n)q.push(get());
+  const k=1-Math.exp(-dt*7);q.forEach((t,i)=>t.g.position.lerp(qP(i),k));
+  if(run)lug=(lug+dt*.5*Math.min(4,P.wrapSpd/60))%.105;lugs.forEach((l,i)=>l.position.x=x0+.005+((i*.105+lug)%1.05));
+  lamp.emissiveIntensity=wr.down?0:2;lamp.emissive.setHex(wr.down?0xff2a10:0x23e05a);if(wr.down)lamp.emissiveIntensity=2;
+  const mp=wv.m==='busy'?wv.t/wv.d:-1;inM.g.visible=mp>=0&&mp<.5;outP.visible=mp>=.5;
+  if(mp>=0){inM.g.position.set(x0+.95+(bx-x0-.95)*mp*2,Y+.02,zc);outP.position.set(bx+.2+.55*(mp-.5)*2,Y+.005,zc)}
+  pouches.forEach((g,i)=>g.visible=i<Math.min(bW,24));stack.forEach((g,i)=>g.visible=i<Math.min(bags,24));
+  const p=pv(ps.sv[0]);let tA=null,tB=null,lean=.03;heldP.visible=false;fill.scale.y=.02;
+  if(p>=0){lean=.12;const binP=V(bx+.86,Y-.01,zc),top=bg.position.clone().add(V(0,.27,0));fill.scale.y=Math.max(.02,Math.min(1,p/.85));
+   if(p<.85){const u=(p/.85*3)%1;tA=track(u,[[0,binP],[.3,binP],[.8,top],[1,binP]]);tB=bg.position.clone().add(V(.1,.14,0));if(u>.3&&u<.8){heldP.visible=true;heldP.position.copy(hand(w,0)).add(V(0,-.04,0))}}
+   else{const u=(p-.85)/.15;tA=top.clone().add(V(-.08+.12*u,-.02,0));tB=top.clone().add(V(-.04+.12*u,-.02,0))}}
+  pose(w,tA,tB,dt,lean);
+ }};
+}
+
+/* ---- A: people spread jam by hand ---- */
+function buildA(root){
+ const n=Math.min(P.aN,6),gap=.95,L=n*gap+.2;table(root,0,.12,L,.6);const ws=[];
+ for(let i=0;i<n;i++){const x=(i-(n-1)/2)*gap,w=worker(root,x,-.42,0,apron.A);
+  const raw=tray(root,x+.27,.9,.12);for(let k=0;k<8;k++){const pc=piece(shapes(k)[0]);pc.position.set(-.075+(k%4)*.05,.006+(k>3?.007:0),-.03+(k>3?.05:0));pc.rotation.y=k;raw.add(pc)}
+  const out=tray(root,x-.29,.9,.12),oi=[];for(let k=0;k<6;k++){const s=sandwich(k);s.g.position.set(-.07+(k%3)*.07,.004,-.035+Math.floor(k/3)*.07);out.add(s.g);oi.push(s.g)}
+  const bw=new T3.Group();bw.position.set(x-.07,.9,.24);root.add(bw);add(bw,CY(.06,.045,.05,24),M.ss,0,.025,0);add(bw,CY(.055,.055,.006,24),M.jam,0,.046,0);
+  const wk=sandwich(0);wk.g.position.set(x,.905,.06);root.add(wk.g);const cr=sandwich(0);root.add(cr.g);
+  const spa=new T3.Group();w.arms[0].hand.add(spa);add(spa,CY(.008,.008,.1,8),M.blk,0,-.04,0);add(spa,BX(.032,.05,.003),M.ss,0,-.11,0);
+  ws.push({w,x,oi,wk,cr})}
+ const px=L/2+.55,pk=mkPack2(root,px,-.42);tape(root,-L/2-.25,-.8,px+3.4,.75);
+ return{cam:[V(px/2+.1,2.1,2.5),V(px/2-.15,1.08,-.1)],labels:[['คนปาดแยม + ประกบ',V(-.1,1.76,-.42)],...pk.labels],
+ upd(dt){const S=sims.A,st=S.st,b1=S.buf[1];
+  ws.forEach((o,i)=>{const v=st[0].sv[i],p=pv(v),x=o.x;
+   const cnt=Math.floor(b1/n)+(i<b1%n?1:0);o.oi.forEach((g,k)=>g.visible=k<Math.min(cnt,6));
+   const spot=V(x,.925,.06),rawP=V(x+.27,.935,.12),bowl=V(x-.07,.965,.24),outP=V(x-.29,.935,.12),park=V(x+.08,.96,.0);
+   let tA=null,tB=null;o.wk.g.visible=false;o.cr.g.visible=false;
+   if(p>=0){
+    tB=track(p,[[0,rawP],[.05,rawP],[.1,spot],[.14,park],[.66,park],[.7,rawP],[.73,rawP],[.78,spot],[.82,park]]);
+    if(p<.1)tA=null;else if(p<.2)tA=track((p-.1)/.1,[[0,bowl.clone().add(V(0,.07,0))],[.5,bowl],[1,bowl.clone().add(V(0,.07,0))]]);
+    else if(p<.66){const f=(p-.2)/.46;tA=spot.clone().add(V(.022*Math.sin(f*40),.008,-.014+.028*f))}
+    else if(p<.8)tA=bowl.clone().add(V(.03,.08,-.06));
+    else tA=track((p-.8)/.2,[[0,spot],[.15,spot],[.75,outP],[1,outP.clone().add(V(0,.06,0))]]);
+    if(p>=.1&&p<.83){o.wk.g.visible=true;const f=sm((p-.2)/.46);o.wk.jam.visible=p>.2;o.wk.jam.scale.set(.1+.9*f,1,.1+.9*f);o.wk.top.visible=p>=.78}
+    const c=o.cr;if(p>=.05&&p<.1||p>=.73&&p<.78){c.g.visible=true;c.jam.visible=c.top.visible=false;c.g.position.copy(hand(o.w,1)).add(V(0,-.045,0))}
+    if(p>=.83&&p<.97){c.g.visible=true;c.jam.visible=c.top.visible=true;c.g.position.copy(hand(o.w,0)).add(V(0,-.05,0))}
+   }
+   pose(o.w,tA,tB,dt,p>=0?.17:.04,p>=0?spot:null)});
+  pk.upd(S,dt)}};
+}
+
+/* ---- B: indexing belt + vision + shared gantry (Proposal) ---- */
+function buildB(root){
+ const N=P.bN,B1=P.bVar==='B1',X3=2.0,X4=2.6,Y=.85,B0=.9,B9=4.4,len=B9-B0,mid=(B0+B9)/2;
+ const tex=beltTex();tex.repeat.set(len/.3,1);add(root,BX(len,.02,.56),mk(0xffffff,.65,0,{map:tex}),mid,Y-.01,0);
+ for(const s of[-1,1]){add(root,BX(len,.05,.02),M.ss,mid,Y+.012,s*.29);add(root,BX(len,.08,.04),M.ssD,mid,Y-.07,s*.25)}
+ for(let x=B0+.1;x<B9;x+=.85)for(const s of[-1,1])add(root,BX(.04,Y-.1,.04),M.ss,x,(Y-.1)/2,s*.24);
+ for(const x of[B0,B9])add(root,CY(.04,.04,.58,20),M.ssD,x,Y-.04,0).rotation.x=Math.PI/2;
+ add(root,BX(.12,.12,.16),M.blk,B9-.06,Y-.14,.38);
+ // camera hood S2
+ const hood=new T3.Group();hood.position.set(1.7,Y,0);root.add(hood);add(hood,BX(.34,.02,.66),M.ss,0,.46,0);for(const s of[-1,1])add(hood,BX(.34,.32,.01),M.ss,0,.3,s*.33);
+ add(hood,CY(.035,.035,.1,16),M.blk,0,.52,0);const ledM=mk(0xffffff,.3,0,{emissive:0xffffff,emissiveIntensity:.2});add(hood,BX(.28,.01,.56),ledM,0,.445,0);
+ // jam hopper with heater, pump and hose
+ const hx=2.3,hz=-1.0;for(const a of[-1,1])for(const c of[-1,1])add(root,CY(.015,.015,1.25,8),M.ss,hx+a*.12,.625,hz+c*.12);
+ add(root,CY(.17,.17,.32,28),M.ss,hx,1.42,hz);add(root,CY(.176,.176,.12,28),M.heat,hx,1.38,hz);add(root,CY(.17,.04,.12,28),M.ss,hx,1.2,hz);add(root,BX(.18,.12,.12),M.blk,hx,1.08,hz);
+ add(root,new T3.TubeGeometry(new T3.CatmullRomCurve3([V(hx,1.05,hz+.07),V(hx+.05,.98,hz+.3),V(hx+.15,1.5,-.6),V(2.3,1.74,-.4)]),40,.012,8),M.heat);
+ // guards and signal tower
+ for(const s of[-1,1]){add(root,BX(1.25,.75,.006),M.glass,2.3,Y+.45,s*.52).castShadow=false;add(root,BX(1.25,.02,.02),M.alu,2.3,Y+.83,s*.52)}
+ const lamps=[0xff2a10,0xffb000,0x23e05a].map(c=>mk(0x333333,.4,0,{emissive:c,emissiveIntensity:0}));
+ const tw=new T3.Group();tw.position.set(2.98,Y+.02,-.42);root.add(tw);add(tw,CY(.012,.012,.3,8),M.ssD,0,.15,0);lamps.forEach((m,i)=>add(tw,CY(.03,.03,.06,16),m,0,.48-i*.065,0));
+ // gantry builder
+ function gantry(xc,arm,heads){const H=1.62;for(const s of[-1,1])add(root,BX(.06,H,.06),M.alu,xc,H/2,s*.47);add(root,BX(.1,.1,1.0),M.alu,xc,H,0);add(root,BX(.05,.03,.9),M.blk,xc+.065,H+.065,0);
+  const xCar=new T3.Group();xCar.position.set(xc,H-.09,0);root.add(xCar);add(xCar,BX(.16,.06,.14),M.blk);add(xCar,BX(arm,.06,.08),M.alu,0,-.06,0);
+  const yCar=new T3.Group();yCar.position.y=-.1;xCar.add(yCar);add(yCar,BX(.12,.05,.1),M.blk);
+  const hs={};heads.forEach(h=>{const b=new T3.Group();b.position.x=h.off;yCar.add(b);add(b,BX(.05,.3,.05),h.t==='z1'?M.blk:M.ssD,0,-.15,0);const z=new T3.Group();b.add(z);
+   if(h.t==='z1'){add(z,CY(.022,.022,.06,16),M.heat,0,-.33,0);add(z,CY(.012,.003,.045,16),M.ss,0,-.38,0)}
+   else{add(z,CY(.02,.02,.08,16),M.blk,0,-.33,0);add(z,CY(.005,.005,.04,8),M.ss,0,-.39,0);for(let k=0;k<3;k++)add(z,CY(.011+k*.002,.011+k*.002,.006,16),M.cup,0,-.413-k*.006,0)}
+   hs[h.t]={z,off:h.off}});
+  return{xc,xCar,yCar,hs}}
+ const gs=B1?[gantry(2.3,1.05,[{t:'z1',off:-.3},{t:'z2',off:.3}])]:[gantry(X3,.45,[{t:'z1',off:0}]),gantry(X4,.45,[{t:'z2',off:0}])];
+ const setG=(g,t,tip,drop,dmax)=>{g.xCar.position.z=cl(tip.z,-.25,.25);g.yCar.position.x=cl(tip.x-g.xc-g.hs[t].off,-.3,.3);g.hs[t].z.position.y=-dmax*drop};
+ // frame slot pool
+ const SL=14,slots=[];
+ for(let s=0;s<SL;s++){const g=new T3.Group();root.add(g);const pairs=[];for(let i=0;i<N;i++){const sh=shapes(i),base=piece(sh[0]),top=piece(sh[1]);g.add(base,top);const beads=[];for(let k=0;k<10;k++){const b=add(g,G.bead,M.jam);b.castShadow=false;beads.push(b)}pairs.push({base,top,beads,bp:V(),tp:V(),path:[]})}slots.push({g,pairs,j:null})}
+ function layout(sl,j){let s=(Math.abs(j)*7919+13)%2147483647||1;const r=()=>{s=s*16807%2147483647;return s/2147483647};const rows=Math.ceil(2*N/3);
+  sl.pairs.forEach((p,i)=>{const cell=c=>V(-.09+.09*(c%3)+(r()-.5)*.02,Y+.003,-.2+.4*(Math.floor(c/3)+.5)/rows+(r()-.5)*.02);p.bp.copy(cell(2*i));p.tp.copy(cell(2*i+1));
+   p.base.position.copy(p.bp);p.base.rotation.y=r()*6.28;p.top.rotation.y=r()*6.28;p.path=[];
+   for(let k=0;k<10;k++){const f=k/9;p.path.push(V(p.bp.x+(k%2?.011:-.011)*(1-Math.abs(f-.5)),p.bp.y+.0065,p.bp.z-.013+.026*f))}p.beads.forEach((b,k)=>b.position.copy(p.path[k]))});sl.j=j}
+ const slotOf=j=>{const sl=slots[((j%SL)+SL)%SL];if(sl.j!==j)layout(sl,j);return sl};
+ // people
+ const fd=[],rawP=[];for(let i=0;i<Math.min(P.bF,2);i++){const z=i?.64:-.64;fd.push({w:worker(root,1.32,z,i?Math.PI:0,apron.B),held:piece(shapes(0)[0]),tr:V(1.0,.93,z*.82)});table(root,1.0,z*.82,.3,.3);const t=tray(root,1.0,.9,z*.82,.24,.2);for(let k=0;k<8;k++){const pc=piece(shapes(k)[0]);pc.position.set(-.08+(k%4)*.053,.006+(k>3?.007:0),-.04+(k>3?.06:0));t.add(pc)}root.add(fd[i].held)}
+ const s5=worker(root,3.75,-.64,0,apron.B),s5held=sandwich(0);root.add(s5held.g);table(root,4.12,-.55,.4,.35);const s5tr=tray(root,4.12,.9,-.52,.3,.24),s5items=[];
+ for(let k=0;k<16;k++){const s=sandwich(k);s.g.position.set(-.1+(k%4)*.066,.004+Math.floor(k/8)*.016,-.07+(Math.floor(k/4)%2)*.07);s5tr.add(s.g);s5items.push(s.g)}
+ const pk=mkPack2(root,4.72,-.64);tape(root,.6,-1.05,8.2,1.1);
+ const home=V(2.3,0,0);
+ function plan3(t,sl,act){const h=V(X3,Y+.01,0);if(!act||t<0)return{p:h,dr:0,i:-1,f:0,done:0};const S3=P.bS3,i=Math.floor(t/S3),wx=l=>V(X3+l.x,l.y,l.z);
+  if(i>=N){const e=wx(sl.pairs[N-1].path[9]);return{p:B1?e:e.lerp(h,sm((t-N*S3)/.34)),dr:0,i:N,f:1,done:N}}
+  const u=(t-i*S3)/S3*1.348,pr=sl.pairs[i],prev=i?wx(sl.pairs[i-1].path[9]):h,s0=wx(pr.path[0]);
+  if(u<.34)return{p:prev.lerp(s0,sm(u/.34)),dr:0,i,f:0,done:i};if(u<.45)return{p:s0,dr:sm((u-.34)/.11),i,f:0,done:i};
+  if(u<1.158){const f=(u-.45)/.708,k=f*9,a=Math.min(8,Math.floor(k));return{p:wx(pr.path[a]).lerp(wx(pr.path[a+1]),k-a),dr:1,i,f,done:i}}
+  if(u<1.238)return{p:wx(pr.path[9]),dr:1,i,f:1,done:i};return{p:wx(pr.path[9]),dr:1-sm((u-1.238)/.11),i,f:1,done:i+1}}
+ function plan4(t,sl,act,from){const h=V(X4,Y,0);if(!act||t<0||!sl)return{p:h,dr:0,i:-1,c:false,done:0};const S4=P.bS4,i=Math.floor(t/S4),wx=l=>V(X4+l.x,l.y,l.z);
+  if(i>=N){const e=wx(sl.pairs[N-1].bp);return{p:e.lerp(h,sm((t-N*S4)/.34)),dr:0,i:N,c:false,done:N}}
+  const u=(t-i*S4)/S4*1.33,pr=sl.pairs[i],tp=wx(pr.tp),bp=wx(pr.bp),prev=i?wx(sl.pairs[i-1].bp):(from||h);
+  if(u<.34)return{p:prev.lerp(tp,sm(u/.34)),dr:0,i,c:false,done:i};if(u<.45)return{p:tp,dr:sm((u-.34)/.11),i,c:false,done:i};
+  if(u<.6)return{p:tp,dr:1,i,c:u>.57,done:i};if(u<.71)return{p:tp,dr:1-sm((u-.6)/.11),i,c:true,done:i};
+  if(u<1.05)return{p:tp.lerp(bp,sm((u-.71)/.34)),dr:0,i,c:true,done:i};if(u<1.16)return{p:bp,dr:sm((u-1.05)/.11)*.94,i,c:true,done:i};
+  if(u<1.22)return{p:bp,dr:.94,i,c:false,done:i+1};return{p:bp,dr:.94*(1-sm((u-1.22)/.11)),i,c:false,done:i+1}}
+ return{cam:[V(2.75,1.8,2.35),V(2.45,.95,0)],labels:[['S1 ป้อนชิ้นงาน',V(1.32,1.76,-.64)],['S2 กล้อง + AI',V(1.7,1.45,0)],['S3 Z1 จ่ายแยม',V(X3,1.95,.1)],['S4 Z2 ประกบ',V(X4,1.95,.1)],['S5 หยิบ/ตรวจ',V(3.75,1.76,-.64)],...pk.labels],
+ upd(dt){
+  const S=sims.B,st=S.st,mc=st[1],v=mc.sv[0],F=mc.mean,b1=S.buf[1],b2=S.buf[2];
+  const act=v.m!=='idle',Kd=Math.round(S.made/N),tau=v.m==='busy'?v.t/v.d*F:v.m==='done'?F:0,work=F-1;
+  const idx=act?sm(tau-work):0,Pp=Kd+idx,K=Kd+(act?1:0);
+  tex.offset.x=-(Pp%1);
+  const t3=act&&tau<work?tau:-1,t4=act&&tau<work?(B1?tau-N*P.bS3:tau):-1;
+  const s3=act?slotOf(Kd):null,s4=act&&Kd-2>=0?slotOf(Kd-2):null;
+  const z1=plan3(t3,s3,act&&t3>=0),z1end=s3?V(X3+s3.pairs[N-1].path[9].x,0,s3.pairs[N-1].path[9].z):null;
+  const z2=plan4(t4,s4,act&&t4>=0&&!!s4,B1&&z1end?V(z1end.x+.6,0,z1end.z):null);
+  const z1Y=Y+.18,z2Y=Y+.155;
+  if(B1){const g=gs[0];if(t3>=0&&(t4<0||!s4)){setG(g,'z1',z1.p,z1.dr,.165);g.hs.z2.z.position.y=0}
+   else if(t4>=0&&s4){setG(g,'z2',z2.p,z2.dr,.14);g.hs.z1.z.position.y=0}
+   else{g.xCar.position.z*=.9;g.yCar.position.x*=.9;g.hs.z1.z.position.y=g.hs.z2.z.position.y=0}}
+  else{setG(gs[0],'z1',z1.p,z1.dr,.165);setG(gs[1],'z2',z2.p,z2.dr,.14)}
+  ledM.emissiveIntensity=act&&tau<.25?3:.25;
+  lamps[0].emissiveIntensity=mc.down?2.5:0;lamps[1].emissiveIntensity=!mc.down&&!act?2:0;lamps[2].emissiveIntensity=!mc.down&&act?2:0;
+  const used=new Set();let budget=b2;
+  for(let j=Math.floor(Pp)+3;j>=Math.floor(Pp)-8;j--){if(j<0)continue;const x=X3+(Pp-j)*.3;if(x<B0+.12||x>B9-.12)continue;const sl=slotOf(j);used.add(sl);sl.g.visible=true;sl.g.position.x=x;
+   let show=N;if(j<=Kd-3){show=Math.min(N,budget);budget-=show}
+   sl.pairs.forEach((p,i)=>{
+    let bV=true,tV=true,beads=0,capped=false;
+    if(j>=K){const c=cl(b1-2*N*(j-K),0,2*N);bV=2*i<c;tV=2*i+1<c}
+    else{beads=10;if(act&&j===Kd)beads=i<z1.done?10:i===z1.i?Math.round(z1.f*10):0;
+     if(j<=Kd-3){capped=true;bV=tV=i>=N-show}
+     else if(act&&j===Kd-2){capped=i<z2.done;if(i===z2.i&&z2.c){p.top.position.set(z2.p.x-x,.998-.14*z2.dr,z2.p.z);tV=true}}}
+    p.base.visible=bV;p.beads.forEach((b,k)=>b.visible=bV&&k<beads);p.top.visible=tV;
+    if(!(act&&j===Kd-2&&i===z2.i&&z2.c))p.top.position.copy(capped?V(p.bp.x,p.bp.y+.011,p.bp.z):p.tp)})}
+  slots.forEach(sl=>{if(!used.has(sl))sl.g.visible=false});
+  // feeders
+  fd.forEach((o,i)=>{const fv=st[0].sv[i],p=pv(fv);let tA=null;o.held.visible=false;
+   if(p>=0){const n=b1+i,j=K+Math.floor(n/(2*N)),m=n%(2*N),sl=slotOf(j),pr=sl.pairs[Math.floor(m/2)],l=m%2?pr.tp:pr.bp,tg=V(X3+(Pp-j)*.3+l.x,Y+.03,l.z);
+    tA=track(p,[[0,o.tr],[.35,o.tr],[.45,o.tr.clone().add(V(0,.05,0))],[.9,tg],[1,tg]]);
+    if(p>.38&&p<.92){o.held.visible=true;o.held.position.copy(hand(o.w,0)).add(V(0,-.045,0))}}
+   pose(o.w,tA,null,dt,p>=0?.14:.04)});
+  // S5
+  {const sv=st[2].sv[0],p=pv(sv);let tA=null;s5held.g.visible=false;const b3=S.buf[3];s5items.forEach((g,k)=>g.visible=k<Math.min(b3,16));
+   if(p>=0){const pick=V(3.45,Y+.03,.15*Math.sin(sv.d*977)),put=V(4.12,.95,-.52);tA=track(p,[[0,pick],[.35,pick],[.9,put],[1,put]]);
+    if(p>.3&&p<.9){s5held.g.visible=true;s5held.g.position.copy(hand(s5,0)).add(V(0,-.045,0))}}
+   pose(s5,tA,null,dt,p>=0?.15:.04)}
+  pk.upd(S,dt);
+ }};
+}
+
+/* ---- C: depositor drops jam blobs straight onto a belt, people stick base + top ---- */
+function buildC(root){
+ const nd=Math.min(P.cDepN,2),nc=Math.min(P.cCp,4),Y=.85,dx=i=>.65+.4*i,cx0=Math.max(1.25,dx(nd-1)+.5),B0=.3,B9=Math.max(2.2,cx0+.6*nc-.1),len=B9-B0,mid=(B0+B9)/2,BZ=-.02;
+ const tex=beltTex();tex.repeat.set(len/.3,1);add(root,BX(len,.02,.26),mk(0xffffff,.65,0,{map:tex}),mid,Y-.01,BZ);
+ for(const s of[-1,1])add(root,BX(len,.035,.02),M.ss,mid,Y+.008,BZ+s*.14);
+ for(let x=B0+.1;x<B9;x+=.7)for(const s of[-1,1])add(root,BX(.035,Y-.04,.035),M.ss,x,(Y-.04)/2,BZ+s*.11);
+ for(const x of[B0,B9])add(root,CY(.03,.03,.28,20),M.ssD,x,Y-.03,BZ).rotation.x=Math.PI/2;
+ add(root,BX(.1,.1,.12),M.blk,B0+.06,Y-.13,BZ+.2);
+ const deps=[];
+ for(let i=0;i<nd;i++){const d=new T3.Group();d.position.set(dx(i),.9,BZ);root.add(d);
+  add(d,BX(.07,1.45,.07),M.ss,0,-.175,.3);add(d,BX(.2,.03,.2),M.ss,0,-.885,.3);add(d,BX(.09,.08,.34),M.ss,0,.5,.15);
+  add(d,CY(.12,.1,.22,28),M.ss,0,.68,0);add(d,CY(.124,.124,.08,28),M.heat,0,.64,0);add(d,CY(.125,.125,.015,28),M.ssD,0,.8,0);
+  add(d,CY(.022,.022,.05,16),M.heat,0,.43,0);add(d,CY(.012,.003,.04,16),M.ss,0,.39,0);
+  add(d,BX(.12,.14,.08),M.blk,0,.2,.25);add(d,BX(.09,.05,.004),M.screen,0,.22,.208);
+  const drop=add(root,G.blob,M.jam,dx(i),1.27,BZ);drop.castShadow=false;deps.push({drop})}
+ table(root,(cx0-.38+B9+.05)/2,-.27,B9-cx0+.43,.2);
+ const cps=[];for(let i=0;i<nc;i++){const x=cx0+.6*i,w=worker(root,x,-.52,0,apron.C);
+  const tt=tray(root,x-.2,.9,-.27,.16,.14);for(let k=0;k<6;k++){const pc=piece(shapes(k)[k%2]);pc.position.set(-.05+(k%3)*.05,.006,-.03+Math.floor(k/3)*.06);tt.add(pc)}
+  const ot=tray(root,x+.21,.9,-.27,.18,.14),oi=[];for(let k=0;k<6;k++){const s=sandwich(k,true);s.g.position.set(-.055+(k%3)*.055,.004,-.03+Math.floor(k/3)*.06);ot.add(s.g);oi.push(s.g)}
+  const hb=piece(shapes(0)[0]),ht=piece(shapes(0)[1]);root.add(hb,ht);
+  cps.push({w,x,bs:V(x,Y+.003,BZ-.04),spot:V(x,.905,-.27),tt:V(x-.2,.935,-.27),ot:V(x+.21,.935,-.27),oi,hb,ht})}
+ const pk=mkPack2(root,B9+.2,-.45);tape(root,.05,-.95,B9+3.55,1.0);
+ const pool=[];let q=[],capT=[];
+ const spawn=pos=>{let t=pool.pop();if(!t){t=sandwich(0,true);root.add(t.g)}t.g.visible=true;t.g.position.copy(pos);t.base.visible=false;t.top.visible=false;t.jam.visible=true;t.jam.scale.set(1,1,1);return t};
+ const free=t=>{t.g.visible=false;pool.push(t)};
+ const qP=k=>V(B9-.1-.07*k,Y+.003,BZ),nozP=i=>V(dx(i),Y+.003,BZ);
+ return{cam:[V(mid+.7,2.25,2.95),V(mid+.55,.98,-.15)],labels:[['เครื่องหยอดแยม '+P.cPrice.toLocaleString('th-TH')+' บาท',V(dx(0),1.95,BZ+.1)],['คนแปะ (ฐาน + ฝา)',V(cx0+.6*(nc-1)/2,1.76,-.52)],...pk.labels],
+ upd(dt){
+  const S=sims.C,st=S.st,dv=st[0].sv,cv=st[1].sv,b1=S.buf[1],b2=S.buf[2];
+  if(dv.some(v=>v.m==='busy')||cv.some(v=>v.m==='busy'))tex.offset.x-=dt*.35/.3;
+  cv.forEach((v,i)=>{if(i>=nc)return;const busy=v.m!=='idle';if(busy&&!capT[i])capT[i]=q.length?q.shift():spawn(qP(0));if(!busy&&capT[i]){free(capT[i]);capT[i]=null}});
+  while(q.length>b1)free(q.shift());while(q.length<b1)q.push(spawn(nozP(Math.floor(Math.random()*nd))));
+  const k=1-Math.exp(-dt*5),go=(t,p)=>t.g.position.lerp(p,k);
+  q.forEach((t,i)=>go(t,qP(i)));
+  dv.forEach((v,i)=>{if(i>=nd)return;const d=deps[i],p=v.m==='busy'?v.t/v.d:-1;d.drop.visible=p>=0;
+   if(p>=0){const g=Math.min(1,p/.6),f=sm((p-.6)/.4);d.drop.scale.setScalar(.3+.7*g);d.drop.position.y=1.27-.4*f}});
+  cps.forEach((o,i)=>{const v=cv[i],t=capT[i],p=v&&v.m==='done'?1:pv(v);let tA=null,tB=null;o.hb.visible=o.ht.visible=false;
+   const cnt=Math.floor(b2/nc)+(i<b2%nc?1:0);o.oi.forEach((g,j)=>g.visible=j<Math.min(cnt,6));
+   if(t){t.base.visible=p>=.28;t.top.visible=p>=.7;t.jam.scale.set(p>=.7?1.35:1,p>=.7?.45:1,p>=.7?1.35:1);
+    if(p<.3)go(t,o.bs);else if(p<.45)t.g.position.copy(hand(o.w,0)).add(V(0,-.05,0));else if(p<.74)go(t,o.spot);else t.g.position.copy(hand(o.w,1)).add(V(0,-.05,0))}
+   if(p>=0){const up=(P0,h)=>P0.clone().add(V(0,h,0));
+    tA=track(p,[[0,up(o.tt,.06)],[.1,o.tt],[.14,up(o.tt,.05)],[.24,up(o.bs,.05)],[.29,up(o.bs,.022)],[.33,up(o.bs,.06)],[.44,up(o.spot,.05)],[.47,up(o.spot,.025)],[.52,up(o.tt,.05)],[.56,o.tt],[.6,up(o.tt,.05)],[.68,up(o.spot,.05)],[.71,up(o.spot,.03)],[.76,up(o.spot,.07)],[.85,up(o.tt,.08)]]);
+    tB=track(p,[[0,up(o.spot,.08).add(V(.08,0,0))],[.7,up(o.spot,.08).add(V(.08,0,0))],[.75,up(o.spot,.03)],[.92,up(o.ot,.03)],[1,up(o.ot,.07)]]);
+    if(p>.1&&p<.27){o.hb.visible=true;o.hb.position.copy(hand(o.w,0)).add(V(0,-.045,0))}
+    if(p>.56&&p<.7){o.ht.visible=true;o.ht.position.copy(hand(o.w,0)).add(V(0,-.045,0))}}
+   pose(o.w,tA,tB,dt,p>=0?.2:.05,p>=0?(p<.35?o.bs:o.spot):null)});
+  pk.upd(S,dt);
+ }};
+}
+
+let cur=null,lastView=null;
+function disposeRoot(r){r.traverse(o=>{if(o.isMesh&&!keepGeo.has(o.geometry))o.geometry.dispose()});scene.remove(r)}
+function setCam(){cam.position.copy(cur.cam[0]);ctr.target.copy(cur.cam[1]);ctr.update()}
+rebuild3=()=>{if(cur)disposeRoot(cur.root);const root=new T3.Group();scene.add(root);const b={A:buildA,B:buildB,C:buildC}[view3](root);cur=Object.assign(b,{root});
+ const lab=$('lab3');lab.textContent='';cur.labels=b.labels.map(([t,p])=>{const e=document.createElement('span');e.textContent=t;lab.appendChild(e);return[e,p]});
+ const c=cur.cam[1];sun.position.set(c.x+2.5,6.5,4.5);sun.target.position.copy(c);
+ if(lastView!==view3){setCam();lastView=view3}
+ document.querySelectorAll('#v3Seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===view3));};
+function bg3(){const t=document.documentElement.dataset.theme,dk=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);const c=new T3.Color(dk?0x1c1714:0xe9e4dc);scene.background=c;scene.fog=new T3.Fog(c,9,22)}
+bg3();new MutationObserver(bg3).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg3);
+function size3(){const w=fig.clientWidth,h=fig.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?62:w/h<1.4?48:38;cam.updateProjectionMatrix()}
+const ro3=new ResizeObserver(size3);ro3.observe(fig);
+let vis3=true,run3=false,lt3=0;
+function frame3(ts){if(!vis3&&!rec){run3=false;return}const dt=Math.min(.05,(ts-lt3)/1000||.016);lt3=ts;
+ if(cur){cur.upd(dt);ctr.update();rd.render(scene,cam);const W=fig.clientWidth,H=fig.clientHeight;
+  cur.labels.forEach(([e,p])=>{const v=p.clone().project(cam),ok=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;e.style.display=ok?'':'none';if(ok){e.style.left=((v.x+1)/2*W).toFixed(1)+'px';e.style.top=((1-v.y)/2*H).toFixed(1)+'px'}});
+  $('hud3').textContent=$('live'+view3).textContent;if(rec)recDraw(W,H)}
+ requestAnimationFrame(frame3)}
+const start3=()=>{if(!run3){run3=true;requestAnimationFrame(frame3)}};
+const io3=new IntersectionObserver(e=>{vis3=e[0].isIntersecting;if(vis3)start3()});io3.observe(fig);
+document.querySelectorAll('#v3Seg button').forEach(b=>b.addEventListener('click',()=>{view3=b.dataset.v;try{localStorage.setItem('jamsim.view',view3)}catch(e){}rebuild3()}));
+$('cam3').addEventListener('click',()=>{if(cur)setCam()});
+/* video export: composite the 3D canvas, labels and a caption bar into one canvas and record it */
+let rec=null,dl=null;const rb=$('rec3'),rm=$('recMsg');
+try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+const mimes=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
+const mime=window.MediaRecorder?mimes.find(m=>MediaRecorder.isTypeSupported(m)):null;
+if(mime&&HTMLCanvasElement.prototype.captureStream)rb.hidden=false;
+const VN={A:'A · แบบเดิม คนป้ายแยม',B:'B · เครื่อง Gantry ตาม Proposal',C:'C · เครื่องหยอดแยมลงสายพาน + คนแปะ'};
+function pill(x,t,X,Y,sz,bg,col){x.font=`600 ${sz}px "IBM Plex Sans Thai",sans-serif`;const w=x.measureText(t).width+sz*1.2,h=sz*1.6;
+ x.fillStyle=bg;x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,sz*.35):x.rect(X,Y,w,h);x.fill();x.fillStyle=col;x.textBaseline='middle';x.fillText(t,X+sz*.6,Y+h/2);return w}
+function recDraw(W,H){const c=rec.c,x=rec.x,k=c.width/W;x.drawImage(cv3,0,0,c.width,c.height);
+ cur.labels.forEach(([e])=>{if(e.style.display==='none')return;const sz=13*k;x.font=`600 ${sz}px "IBM Plex Sans Thai",sans-serif`;const w=x.measureText(e.textContent).width+sz*1.2,h=sz*1.6;
+  pill(x,e.textContent,parseFloat(e.style.left)*k-w/2,parseFloat(e.style.top)*k-h,sz,'rgba(28,18,12,.8)','#fff')});
+ const sz=Math.max(14,c.height/34);let X=sz*.7;const Y=c.height-sz*4.3;
+ X+=pill(x,VN[view3],X,Y,sz,'rgba(28,18,12,.85)','#fff')+sz*.4;X+=pill(x,'เวลา '+$('clock').textContent,X,Y,sz,'rgba(28,18,12,.85)','#fff')+sz*.4;
+ const r=analyse(view3);pill(x,`คาดการณ์ทั้งวัน (${P.hours} ชม.): ${fmt(r.thru)} ชิ้น · ${fmt(r.bags)} ซองใหญ่`,sz*.7,Y+sz*1.95,sz*.85,'rgba(255,255,255,.88)','#2a1609');
+ const t=(performance.now()-rec.t0)/1000;rb.textContent=`■ หยุดอัด ${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;if(t>600)recStop()}
+function recStart(){const pr=rd.getPixelRatio();rd.setPixelRatio(Math.min(4,1920/fig.clientWidth));const c=document.createElement('canvas');c.width=cv3.width&~1;c.height=cv3.height&~1;
+ const st=c.captureStream(30),ch=[];let mr;try{mr=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:12e6})}catch(e){rd.setPixelRatio(pr);rm.textContent='เบราว์เซอร์นี้อัดวิดีโอไม่ได้';return}
+ mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};mr.onstop=()=>recSave(new Blob(ch,{type:mime}));
+ rec={c,x:c.getContext('2d'),mr,pr,t0:performance.now()};recDraw(fig.clientWidth,fig.clientHeight);mr.start(1000);
+ rb.setAttribute('aria-pressed','true');rm.textContent='';start3();if(!S_running())$('play').click()}
+function S_running(){return $('play').textContent.includes('หยุด')}
+function recStop(){if(!rec)return;rec.mr.stop();rd.setPixelRatio(rec.pr);rec=null;rb.setAttribute('aria-pressed','false');rb.textContent='● อัดวิดีโอ';rm.textContent='กำลังเตรียมไฟล์…'}
+async function recSave(b){const ext=mime.includes('mp4')?'mp4':'webm',d=new Date(),p=n=>String(n).padStart(2,'0');
+ const name=`jam-line-${view3}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.${ext}`;
+ if(dl){try{await dl.save({filename:name,data:b});rm.textContent='บันทึกไฟล์ '+name+' แล้ว'}catch(e){rm.textContent=e&&e.code==='declined'?'ยกเลิกการบันทึก':'บันทึกไฟล์ไม่ได้ ('+(e&&e.code||'error')+')'}return}
+ if(window.claude){rm.textContent='หน้านี้ยังบันทึกไฟล์ไม่ได้';return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);rm.textContent='บันทึกไฟล์ '+name+' แล้ว'}
+rb.addEventListener('click',()=>{rec?recStop():recStart()});
+$('camP').addEventListener('click',()=>{if(packCam){cam.position.copy(packCam[0]);ctr.target.copy(packCam[1]);ctr.update()}});
+}
+
+/* ---------- inputs ---------- */
+const keys=Object.keys(DEF).filter(k=>k!=='prod');
+function syncInputs(){keys.forEach(k=>{const e=$(k);if(e)e.value=P[k]});document.querySelectorAll('#prodSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===P.prod))}
+keys.forEach(k=>{const e=$(k);if(!e)return;e.addEventListener('change',()=>{let v=e.tagName==='SELECT'?e.value:parseFloat(e.value);if(e.tagName!=='SELECT'&&!(v>0)&&!['margin','maint','cExtra','cPrice'].includes(k)){e.value=P[k];return}
+ if(e.tagName!=='SELECT'&&isNaN(v))v=0;if(['aN','aPk','bN','bF','b5','bPk','cPl','cCp','cPk','cDepN'].includes(k))v=Math.max(1,Math.round(v));P[k]=v;
+ if(k==='bVar'){P.bF=v==='B2'?2:1;syncInputs()}save();render();reset()})});
+document.querySelectorAll('#prodSeg button').forEach(b=>b.addEventListener('click',()=>{P.prod=b.dataset.p;syncInputs();save();render();reset()}));
+document.querySelectorAll('#spdSeg button').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.s;document.querySelectorAll('#spdSeg button').forEach(c=>c.setAttribute('aria-pressed',c===b))}));
+$('play').addEventListener('click',()=>{if(sims.A.t>=P.hours*3600-1e-6)reset();playing=!playing;$('play').textContent=playing?'❚❚ หยุด':'▶ เล่น';if(playing){last=performance.now();requestAnimationFrame(loop)}});
+$('toEnd').addEventListener('click',()=>{playing=false;$('play').textContent='▶ เล่น';advance(P.hours*3600);drawAll();live()});
+$('reset').addEventListener('click',reset);
+function save(){try{localStorage.setItem('jamsim.v1',JSON.stringify(P))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('jamsim.v1')||'null');if(s){if('cPl' in s)delete s.cTcp;for(const k in DEF)if(k in s)P[k]=s[k]}}catch(e){}
+syncInputs();colors();render();reset();
+const ro=new ResizeObserver(()=>drawAll());['cvA','cvB','cvC'].forEach(id=>ro.observe($(id)));
+const mo=new MutationObserver(()=>{colors();drawAll()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{colors();drawAll()});
+document.fonts&&document.fonts.ready.then(()=>drawAll());
+// open mid-use: run first 45 simulated minutes so lanes show work in progress
+advance(2700);drawAll();live();
+}
+</script>
+</body>
+</html>
