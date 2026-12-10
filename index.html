@@ -87,7 +87,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 #recMsg:empty{display:none}
 #cam3{position:absolute;right:10px;bottom:10px;min-height:38px;font-size:14px;background:rgba(255,255,255,.88);color:#2a1609;border-color:rgba(0,0,0,.15)}
 .v3msg{position:absolute;left:16px;top:12px;margin:0;color:var(--mute)}
-#v3Seg button{font-size:14px}
+#v3Seg{flex-wrap:wrap}#v3Seg button{font-size:14px}
 @media(max-width:600px){.bar{position:static}table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:5.5em minmax(0,1fr) 5.5em}.clock{font-size:18px;width:100%;margin:0}}
 @media(prefers-reduced-motion:reduce){.fill{transition:none}}
 </style>
@@ -122,7 +122,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 </div>
 
 <div class="v3">
- <div class="lh" style="margin-top:12px"><span class="seg" id="v3Seg"><button type="button" data-v="A" aria-pressed="false">A คนปาดแยม</button><button type="button" data-v="B" aria-pressed="true">B เครื่อง Gantry</button><button type="button" data-v="C" aria-pressed="false">C หยอดลงสายพาน + คนแปะ</button></span><span class="live" id="hud3"></span></div>
+ <div class="lh" style="margin-top:12px"><span class="seg" id="v3Seg"><button type="button" data-v="A" aria-pressed="false">A คนปาดแยม</button><button type="button" data-v="B" data-b="B1" aria-pressed="true">B1 Gantry ร่วม</button><button type="button" data-v="B" data-b="B2" aria-pressed="false">B2 แยก Gantry</button><button type="button" data-v="B" data-b="B2R" aria-pressed="false">B2 + แขนหุ่นยนต์</button><button type="button" data-v="C" aria-pressed="false">C หยอดลงสายพาน + คนแปะ</button></span><span class="live" id="hud3"></span></div>
  <div class="fig3" id="fig3"><canvas id="c3"></canvas><div id="lab3"></div><p class="v3msg" id="v3msg"></p><button type="button" id="rec3" aria-pressed="false" hidden>● อัดวิดีโอ</button><p id="recMsg" role="status"></p><button type="button" id="camP">ดูเครื่องห่อ + แพ็ค</button><button type="button" id="cam3">มุมกล้องเริ่มต้น</button></div>
  <p class="note">ภาพ 3 มิติ: กด "อัดวิดีโอ" เพื่อบันทึกภาพที่เห็นเป็นไฟล์ MP4 (หรือ WebM) แล้วกดอีกครั้งเพื่อหยุด ลากเพื่อหมุน เลื่อนล้อ/บีบนิ้วเพื่อซูม ท่าทางคนและเครื่องผูกกับสถานะของตัวจำลอง ใช้ความเร็ว 1× เพื่อดูการเคลื่อนไหวตามเวลาจริง</p>
 </div>
@@ -142,7 +142,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
  <div class="lh"><h2><span class="tag" style="background:var(--steel)"></span>B · ตาม Proposal: AI Vision + Shared Gantry</h2><span class="live" id="liveB"></span></div>
  <div class="fig"><canvas id="cvB"></canvas></div>
  <div class="ctl">
-  <label class="f">รูปแบบ Gantry<select id="bVar"><option value="B1">B1 Gantry ร่วม (แบบหลัก)</option><option value="B2">B2 แยก Gantry S3/S4 (ขยาย)</option><option value="B2R">B2 + แขนหุ่นยนต์ ไม่ใช้คน</option></select></label>
+  <label class="f">รูปแบบ B (เลือกจากปุ่มเหนือภาพ 3D ได้)<select id="bVar"><option value="B1">B1 Gantry ร่วม (แบบหลัก)</option><option value="B2">B2 แยก Gantry S3/S4 (ขยาย)</option><option value="B2R">B2 + แขนหุ่นยนต์ ไม่ใช้คน</option></select></label>
   <label class="f">OEE เครื่อง %<input type="number" id="oee" min="30" max="100"></label>
   <label class="f">คู่ต่อเฟรม<input type="number" id="bN" min="1" max="10"></label>
   <label class="f">S3 s/ชิ้นฐาน<input type="number" id="bS3" step="0.01" min="0.3"></label>
@@ -802,7 +802,7 @@ rebuild3=()=>{if(cur)disposeRoot(cur.root);const root=new T3.Group();scene.add(r
  const lab=$('lab3');lab.textContent='';cur.labels=b.labels.map(([t,p])=>{const e=document.createElement('span');e.textContent=t;lab.appendChild(e);return[e,p]});
  const c=cur.cam[1];sun.position.set(c.x+2.5,6.5,4.5);sun.target.position.copy(c);
  if(lastView!==view3){setCam();lastView=view3}
- document.querySelectorAll('#v3Seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===view3));};
+ document.querySelectorAll('#v3Seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===view3&&(!x.dataset.b||x.dataset.b===P.bVar)));};
 function bg3(){const t=document.documentElement.dataset.theme,dk=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);const c=new T3.Color(dk?0x1c1714:0xe9e4dc);scene.background=c;scene.fog=new T3.Fog(c,9,22)}
 bg3();new MutationObserver(bg3).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg3);
 function size3(){const w=fig.clientWidth,h=fig.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?62:w/h<1.4?48:38;cam.updateProjectionMatrix()}
@@ -815,7 +815,8 @@ function frame3(ts){if(!vis3&&!rec){run3=false;return}const dt=Math.min(.05,(ts-
  requestAnimationFrame(frame3)}
 const start3=()=>{if(!run3){run3=true;requestAnimationFrame(frame3)}};
 const io3=new IntersectionObserver(e=>{vis3=e[0].isIntersecting;if(vis3)start3()});io3.observe(fig);
-document.querySelectorAll('#v3Seg button').forEach(b=>b.addEventListener('click',()=>{view3=b.dataset.v;try{localStorage.setItem('jamsim.view',view3)}catch(e){}rebuild3()}));
+document.querySelectorAll('#v3Seg button').forEach(b=>b.addEventListener('click',()=>{view3=b.dataset.v;try{localStorage.setItem('jamsim.view',view3)}catch(e){}
+ const bv=b.dataset.b;if(bv&&bv!==P.bVar){const was=playing;P.bVar=bv;P.bF=bv==='B2'?2:1;syncInputs();save();render();reset();if(was&&!playing)$('play').click()}else rebuild3()}));
 $('cam3').addEventListener('click',()=>{if(cur)setCam()});
 /* video export: composite the 3D canvas, labels and a caption bar into one canvas and record it */
 let rec=null,dl=null;const rb=$('rec3'),rm=$('recMsg');
