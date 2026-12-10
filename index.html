@@ -154,8 +154,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
   <label class="f hum">คน S5 หยิบ/ตรวจ<input type="number" id="b5" min="1" max="4"></label>
   <label class="f hum">S5 ชิ้น/นาที/คน*<input type="number" id="b5r" step="5" min="5"></label>
   <label class="f hum">คนแพ็ค<input type="number" id="bPk" min="1" max="5"></label>
-  <label class="f rob">หุ่นยนต์ป้อน S1 (ตัว)<input type="number" id="rF" min="1" max="4"></label>
-  <label class="f rob">หุ่นยนต์ S5 (ตัว)<input type="number" id="r5" min="1" max="4"></label>
+  <label class="f rob">หุ่นยนต์เรียงแพทเทิร์น S1 (ตัว)<input type="number" id="rF" min="1" max="4"></label>
   <label class="f rob">หุ่นยนต์หยิบ ครั้ง/นาที/ตัว*<input type="number" id="rRate" step="5" min="5"></label>
   <label class="f rob">หุ่นยนต์แพ็คซองใหญ่ (ตัว)<input type="number" id="rPk" min="1" max="4"></label>
   <label class="f rob">หุ่นยนต์แพ็ค s/ซองใหญ่*<input type="number" id="rPkT" step="1" min="2"></label>
@@ -165,7 +164,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
   <label class="f">ตัวเลือก S5 กล้อง/คัดทิ้ง/ชั่ง<select id="bOpt"><option value="0">ไม่ใส่</option><option value="1">ใส่ (+75–140k)</option></select></label>
  </div>
  <p class="note">เวลาเฟรม B1 = N×(S3+S4)+index 1.0 s · B2 = max(N×S3, N×S4)+index ตามหัวข้อ 9.3 · OEE จำลองเป็นการหยุดเครื่องแบบสุ่ม · * อัตราคนป้อนและ S5 เป็นค่าสมมติ (Proposal ระบุ B1 ต้องป้อน ≈42 ชิ้น/นาที, B2 ≈79)</p>
- <p class="note rob">B2 + แขนหุ่นยนต์ไม่อยู่ใน Proposal: ใช้เครื่อง B2 เดิม ชิ้นงานมาจากเครื่องทอดทางสายพานลำเลียง หุ่นยนต์ S1 หยิบเรียงลงสายพานหลัก หุ่นยนต์ S5 หยิบชิ้นที่ประกบแล้ววางลงสายพานเครื่องห่อโดยตรง และหุ่นยนต์แพ็คซองใหญ่ จำนวนคน = 0 * ความเร็ว ราคา และค่าติดตั้งหุ่นยนต์เป็นค่าสมมติสำหรับเทียบเบื้องต้น (หุ่นยนต์หยิบชิ้นงานพร้อมกริปเปอร์และกล้องนำทาง) ต้องขอใบเสนอราคาจริง ยังต้องมีคนเติมวัตถุดิบ แยม ฟิล์ม และดูแลสาย ซึ่งไม่ได้นับในตัวจำลอง</p>
+ <p class="note rob">B2 + แขนหุ่นยนต์ไม่อยู่ใน Proposal: ใช้เครื่อง B2 เดิม สายพานจากเครื่องทอดต่อเข้าสายหลักโดยตรง หุ่นยนต์ S1 มีหน้าที่แค่หยิบชิ้นที่ไหลมาแบบสุ่มจัดเรียงเป็นแพทเทิร์นตามตำแหน่งที่กล้องกำหนด ปลายสายหลักต่อสายพานเข้าเครื่องห่อโดยตรง (ไม่มี S5) และมีหุ่นยนต์แพ็คซองใหญ่ จำนวนคน = 0 * ความเร็ว ราคา และค่าติดตั้งหุ่นยนต์เป็นค่าสมมติสำหรับเทียบเบื้องต้น (หุ่นยนต์หยิบชิ้นงานพร้อมกริปเปอร์และกล้องนำทาง) ต้องขอใบเสนอราคาจริง ยังต้องมีคนเติมวัตถุดิบ แยม ฟิล์ม และดูแลสาย ซึ่งไม่ได้นับในตัวจำลอง</p>
 </div>
 
 <div class="lane" id="laneC">
@@ -259,16 +258,16 @@ const sum=(a,i)=>a.reduce((s,r)=>s+r[i],0);
 
 function prodF(){return P.prod==='taro'?{f:1.2,bag:10,name:'เผือก'}:{f:1,bag:12,name:'กล้วย'}}
 const bAuto=()=>P.bVar==='B2R',bTag=()=>({B1:'B1',B2:'B2',B2R:'B2 หุ่นยนต์'})[P.bVar]||P.bVar;
-const robotCost=()=>(P.rF+P.r5+P.rPk)*P.rPrice+P.rInt;
+const robotCost=()=>(P.rF+P.rPk)*P.rPrice+P.rInt;
 function frameB(){const N=P.bN;return P.bVar==='B1'?N*(P.bS3+P.bS4)+1:Math.max(N*P.bS3,N*P.bS4)+1}
 function build(k){
  const {f,bag}=prodF(),N=P.bN;
  const pk=n=>[{id:'wr',lb:'ห่อซองเล็ก BG-250XB',sh:'ห่อ',kind:'m',n:1,mean:60/P.wrapSpd,cv:.02,take:1,give:1,sw:1,cap:Infinity,avail:P.wrapAv/100,run:1800,wrap:true},
   {id:'pk',lb:'แพ็คซองใหญ่',sh:'แพ็ค',kind:'h',n,mean:P.bigT,cv:.15,take:bag,give:1,sw:bag,cap:Infinity,bag:true}];
  if(k==='A')return[{id:'sp',lb:'ป้ายแยม + ประกบ',sh:'ป้าย',kind:'h',n:P.aN,mean:P.aT*f,cv:.25,take:0,give:1,sw:1,cap:Infinity,prod:true},...pk(P.aPk)];
- if(k==='B'&&bAuto()){const ra=P.rAv/100;return[{id:'fd',lb:'S1 หุ่นยนต์ป้อน',sh:'ป้อน',kind:'m',n:P.rF,mean:60/P.rRate,cv:.05,take:0,give:1,sw:.5,cap:4*N,avail:ra,run:3600},
+ if(k==='B'&&bAuto()){const ra=P.rAv/100;return[{id:'fd',lb:'S1 หุ่นยนต์เรียงแพทเทิร์น',sh:'ป้อน',kind:'m',n:P.rF,mean:60/P.rRate,cv:.05,take:0,give:1,sw:.5,cap:4*N,avail:ra,run:3600},
   {id:'mc',lb:'S2–S4 แยก Gantry',sh:'เครื่อง',kind:'m',n:1,mean:frameB(),cv:.02,take:2*N,give:N,sw:N,cap:3*N,avail:P.oee/100,run:300,prod:true,frame:true},
-  {id:'s5',lb:'S5 หุ่นยนต์หยิบ',sh:'S5',kind:'m',n:P.r5,mean:60/P.rRate,cv:.05,take:1,give:1,sw:1,cap:Infinity,avail:ra,run:3600},
+  {id:'s5',lb:'S5 สายพานส่งเข้าเครื่องห่อ',sh:'S5',kind:'m',n:1,mean:.25,cv:.02,take:1,give:1,sw:1,cap:Infinity},
   {...pk(1)[0]},{id:'pk',lb:'หุ่นยนต์แพ็คซองใหญ่',sh:'แพ็ค',kind:'m',n:P.rPk,mean:P.rPkT,cv:.05,take:bag,give:1,sw:bag,cap:Infinity,bag:true,avail:ra,run:3600}]}
  if(k==='B')return[{id:'fd',lb:'S1 ป้อนชิ้นงาน',sh:'ป้อน',kind:'h',n:P.bF,mean:60/P.bFr,cv:.2,take:0,give:1,sw:.5,cap:4*N},
   {id:'mc',lb:P.bVar==='B1'?'S2–S4 Gantry ร่วม':'S2–S4 แยก Gantry',sh:'เครื่อง',kind:'m',n:1,mean:frameB(),cv:.02,take:2*N,give:N,sw:N,cap:3*N,avail:P.oee/100,run:300,prod:true,frame:true},
@@ -435,7 +434,7 @@ function renderBE(){
   return{h,bags,pA,pC,save,pb:save>0?R.capex/save:Infinity,cR:(R.mt+R.capex/P.depr)/(bags*P.days),cA:A.cpb,cC:(pC*wy+C.mt+C.capex/P.depr)/(bags*P.days)}};
  const rs=cols.map(at),pbT=x=>isFinite(x.pb)?fmt(x.pb,1)+' ปี':'ไม่คืนทุน';
  const fixD=R.mt+R.capex/P.depr,cC=C.cpb,hC=fixD/(perH*P.days*cC),eqDiff=R.capex+P.depr*R.mt-P.depr*A.lab;
- const nR=P.rF+P.r5+P.rPk,base=R.capex-robo,pA8=perH*8/(rateA*8),capStar=Y*pA8*wy/(1+Y*P.maint/100),priceStar=(capStar-base-P.rInt)/nR;
+ const nR=P.rF+P.rPk,base=R.capex-robo,pA8=perH*8/(rateA*8),capStar=Y*pA8*wy/(1+Y*P.maint/100),priceStar=(capStar-base-P.rInt)/nR;
  const li=[];
  li.push(`<b>เทียบแบบเดิม A:</b> ต้องแทนคนได้อย่างน้อย ${fmt(nCut)} คน จึงคืนทุนใน ${Y} ปี `+(hBE<=P.hMax?`= เดินเครื่อง ${fmt(Math.max(hBE,1),1)} ชม./วันขึ้นไป ได้ราว ${fmt(perH*hBE)} ซองใหญ่/วัน (${fmt(perH*hBE/A.bags,1)} เท่าของยอดแบบเดิม)`:`ซึ่งเกินกำลังเครื่องที่ ${fmt(P.hMax)} ชม./วัน`)+` · เดิน 8 ชม. คืนทุน ${pbT(rs[0])}`+(rs.length>1?`, ${fmt(rs[rs.length-1].h)} ชม. คืนทุน ${pbT(rs[rs.length-1])}`:''));
  li.push(`<b>เทียบแบบ C:</b> หุ่นยนต์ถูกกว่า C ต่อซองเมื่อเดินเครื่อง `+(hC<=24?`${fmt(hC,1)} ชม./วันขึ้นไป (ราว ${fmt(perH*hC)} ซองใหญ่/วัน)`:'เกิน 24 ชม./วัน คือไม่มีทางถูกกว่า C')+` เพราะ C ต้นทุนแค่ ${fmt(cC,2)} บาท/ซอง`);
@@ -696,19 +695,20 @@ function buildB(root){
    for(let k=0;k<10;k++){const f=k/9;p.path.push(V(p.bp.x+(k%2?.011:-.011)*(1-Math.abs(f-.5)),p.bp.y+.0065,p.bp.z-.013+.026*f))}p.beads.forEach((b,k)=>b.position.copy(p.path[k]))});sl.j=j}
  const slotOf=j=>{const sl=slots[((j%SL)+SL)%SL];if(sl.j!==j)layout(sl,j);return sl};
  // people
- const auto=bAuto(),fd=[],rawP=[],IZ=-.82,I0=-.55,I1=1.95,inf=[];let itex=null;
- if(auto){const il=I1-I0,im=(I0+I1)/2;itex=beltTex();itex.repeat.set(il/.3,.5);add(root,BX(il,.02,.24),mk(0xffffff,.65,0,{map:itex}),im,Y-.01,IZ);
-  for(const s of[-1,1])add(root,BX(il,.035,.02),M.ss,im,Y+.008,IZ+s*.13);for(let x=I0+.15;x<I1;x+=.6)for(const s of[-1,1])add(root,BX(.035,Y-.04,.035),M.ss,x,(Y-.04)/2,IZ+s*.1);
-  add(root,BX(.5,1.1,.5),M.ssD,I0-.2,.55,IZ);add(root,BX(.42,.2,.04),M.blk,I0-.2,.95,IZ+.26);add(root,BX(.3,.08,.01),M.screen,I0-.2,.97,IZ+.283);
-  for(let k=0;k<18;k++){const pc=piece(shapes(k)[0]);pc.rotation.y=k*2.3;pc.position.set(I0+.1+k*(il-.2)/18,Y+.006,IZ+((k*37)%9-4)*.018);root.add(pc);inf.push(pc)}}
- for(let i=0;i<Math.min(auto?P.rF:P.bF,2);i++){const z=i?.64:-.64,rx=1.1+.5*i;
-  if(auto){fd.push({w:robot(root,rx,-.47,0),held:piece(shapes(0)[0]),tr:V(rx,Y+.03,IZ)})}
+ const auto=bAuto(),fd=[],rawP=[],I0=-1.25,I1=B0,inf=[];let itex=null;
+ if(auto){const il=I1-I0,im=(I0+I1)/2;itex=beltTex();itex.repeat.set(il/.3,1);add(root,BX(il,.02,.44),mk(0xffffff,.65,0,{map:itex}),im,Y-.01,0);
+  for(const s of[-1,1])add(root,BX(il,.035,.02),M.ss,im,Y+.008,s*.23);for(let x=I0+.15;x<I1;x+=.55)for(const s of[-1,1])add(root,BX(.035,Y-.04,.035),M.ss,x,(Y-.04)/2,s*.19);
+  add(root,BX(.55,1.15,.7),M.ssD,I0-.3,.575,0);add(root,BX(.04,.22,.44),M.blk,I0-.02,.98,0);add(root,BX(.01,.1,.3),M.screen,I0+.005,1.0,0);
+  for(let k=0;k<22;k++){const pc=piece(shapes(k)[0]);pc.rotation.y=k*2.3;pc.position.set(I0+.08+((k*.61)%1)*(il-.5),Y+.006,((k*37)%11-5)*.035);root.add(pc);inf.push(pc)}}
+ for(let i=0;i<Math.min(auto?P.rF:P.bF,2);i++){const z=i?.64:-.64;
+  if(auto){const rz=i?.47:-.47;fd.push({w:robot(root,1.0,rz,i?Math.PI:0),held:piece(shapes(0)[0]),tr:V(.62,Y+.03,rz*.25)})}
   else{fd.push({w:worker(root,1.32,z,i?Math.PI:0,apron.B),held:piece(shapes(0)[0]),tr:V(1.0,.93,z*.82)});table(root,1.0,z*.82,.3,.3);const t=tray(root,1.0,.9,z*.82,.24,.2);for(let k=0;k<8;k++){const pc=piece(shapes(k)[0]);pc.position.set(-.08+(k%4)*.053,.006+(k>3?.007:0),-.04+(k>3?.06:0));t.add(pc)}}
   root.add(fd[i].held)}
- const s5=auto?robot(root,4.3,-.47,0):worker(root,3.75,-.64,0,apron.B),s5held=sandwich(0);root.add(s5held.g);const s5items=[];
+ const s5=auto?null:worker(root,3.75,-.64,0,apron.B),s5held=sandwich(0);root.add(s5held.g);s5held.g.visible=false;const s5items=[];
+ if(auto){const tx0=B9-.05,tx1=4.84;add(root,BX(tx1-tx0,.02,.14),mk(0xffffff,.65,0,{map:beltTex()}),(tx0+tx1)/2,Y-.005,0);for(const s of[-1,1])add(root,BX(tx1-tx0,.03,.012),M.ss,(tx0+tx1)/2,Y+.01,s*.075)}
  if(!auto){table(root,4.12,-.55,.4,.35);const s5tr=tray(root,4.12,.9,-.52,.3,.24);
   for(let k=0;k<16;k++){const s=sandwich(k);s.g.position.set(-.1+(k%4)*.066,.004+Math.floor(k/8)*.016,-.07+(Math.floor(k/4)%2)*.07);s5tr.add(s.g);s5items.push(s.g)}}
- const pk=mkPack2(root,4.72,-.64,auto);tape(root,auto?-.95:.6,-1.05,8.2,1.1);
+ const pk=mkPack2(root,auto?4.84:4.72,auto?-.42:-.64,auto);tape(root,auto?-1.7:.6,-1.05,8.3,1.1);
  const home=V(2.3,0,0);
  function plan3(t,sl,act){const h=V(X3,Y+.01,0);if(!act||t<0)return{p:h,dr:0,i:-1,f:0,done:0};const S3=P.bS3,i=Math.floor(t/S3),wx=l=>V(X3+l.x,l.y,l.z);
   if(i>=N){const e=wx(sl.pairs[N-1].path[9]);return{p:B1?e:e.lerp(h,sm((t-N*S3)/.34)),dr:0,i:N,f:1,done:N}}
@@ -723,7 +723,7 @@ function buildB(root){
   if(u<.6)return{p:tp,dr:1,i,c:u>.57,done:i};if(u<.71)return{p:tp,dr:1-sm((u-.6)/.11),i,c:true,done:i};
   if(u<1.05)return{p:tp.lerp(bp,sm((u-.71)/.34)),dr:0,i,c:true,done:i};if(u<1.16)return{p:bp,dr:sm((u-1.05)/.11)*.94,i,c:true,done:i};
   if(u<1.22)return{p:bp,dr:.94,i,c:false,done:i+1};return{p:bp,dr:.94*(1-sm((u-1.22)/.11)),i,c:false,done:i+1}}
- return{cam:auto?[V(1.9,2.35,2.75),V(2.0,.88,-.35)]:[V(2.75,1.8,2.35),V(2.45,.95,0)],labels:[...(auto?[['สายพานจากเครื่องทอด',V(I0-.2,1.35,IZ)]]:[]),[auto?'S1 หุ่นยนต์เรียงชิ้น':'S1 ป้อนชิ้นงาน',V(auto?1.35:1.32,1.76,-.64)],['S2 กล้อง + AI',V(1.7,1.45,0)],['S3 Z1 จ่ายแยม',V(X3,1.95,.1)],['S4 Z2 ประกบ',V(X4,1.95,.1)],[auto?'S5 หุ่นยนต์วางลงสายพานห่อ':'S5 หยิบ/ตรวจ',V(auto?4.3:3.75,1.76,-.64)],...pk.labels],
+ return{cam:auto?[V(1.1,2.75,3.3),V(1.3,.85,-.15)]:[V(2.75,1.8,2.35),V(2.45,.95,0)],labels:[...(auto?[['สายพานจากเครื่องทอด',V(I0-.3,1.4,0)]]:[]),[auto?'S1 หุ่นยนต์เรียงแพทเทิร์น':'S1 ป้อนชิ้นงาน',V(auto?1.0:1.32,1.76,auto?-.47:-.64)],['S2 กล้อง + AI',V(1.7,1.45,0)],['S3 Z1 จ่ายแยม',V(X3,1.95,.1)],['S4 Z2 ประกบ',V(X4,1.95,.1)],[auto?'S5 สายพานส่งเข้าเครื่องห่อ':'S5 หยิบ/ตรวจ',V(auto?4.62:3.75,auto?1.15:1.76,auto?0:-.64)],...pk.labels],
  upd(dt){
   const S=sims.B,st=S.st,mc=st[1],v=mc.sv[0],F=mc.mean,b1=S.buf[1],b2=S.buf[2];
   const act=v.m!=='idle',Kd=Math.round(S.made/N),tau=v.m==='busy'?v.t/v.d*F:v.m==='done'?F:0,work=F-1;
@@ -753,14 +753,14 @@ function buildB(root){
     if(!(act&&j===Kd-2&&i===z2.i&&z2.c))p.top.position.copy(capped?V(p.bp.x,p.bp.y+.011,p.bp.z):p.tp)})}
   slots.forEach(sl=>{if(!used.has(sl))sl.g.visible=false});
   // feeders
-  if(auto&&st[0].sv.some(v=>v.m==='busy')){const sp=.22*dt;itex.offset.x-=sp/.3*2;inf.forEach(pc=>{pc.position.x+=sp;if(pc.position.x>I1-.05)pc.position.x=I0+.08})}
+  if(auto&&st[0].sv.some(v=>v.m==='busy')){const sp=.2*dt;itex.offset.x-=sp/.3;inf.forEach(pc=>{pc.position.x+=sp;if(pc.position.x>I1-.35)pc.position.x=I0+.08})}
   fd.forEach((o,i)=>{const fv=st[0].sv[i],p=pv(fv);let tA=null;o.held.visible=false;
-   if(p>=0){const n=b1+i,j=K+Math.floor(n/(2*N)),m=n%(2*N),sl=slotOf(j),pr=sl.pairs[Math.floor(m/2)],l=m%2?pr.tp:pr.bp,tg=V(X3+(Pp-j)*.3+l.x,Y+.03,l.z);
+   if(p>=0){if(auto)o.tr.z=(i?1:-1)*.06+.1*Math.sin(fv.d*911);const n=b1+i,j=K+Math.floor(n/(2*N)),m=n%(2*N),sl=slotOf(j),pr=sl.pairs[Math.floor(m/2)],l=m%2?pr.tp:pr.bp,tg=V(X3+(Pp-j)*.3+l.x,Y+.03,l.z);
     tA=track(p,[[0,o.tr],[.35,o.tr],[.45,o.tr.clone().add(V(0,.05,0))],[.9,tg],[1,tg]]);
     if(p>.38&&p<.92){o.held.visible=true;o.held.position.copy(hand(o.w,0)).add(V(0,-.045,0))}}
    pose(o.w,tA,null,dt,p>=0?.14:.04)});
   // S5
-  {const sv=st[2].sv[0],p=pv(sv);let tA=null;s5held.g.visible=false;const b3=S.buf[3];s5items.forEach((g,k)=>g.visible=k<Math.min(b3,16));
+  if(!auto){const sv=st[2].sv[0],p=pv(sv);let tA=null;s5held.g.visible=false;const b3=S.buf[3];s5items.forEach((g,k)=>g.visible=k<Math.min(b3,16));
    if(p>=0){const pick=auto?V(3.95,Y+.03,.12*Math.sin(sv.d*977)):V(3.45,Y+.03,.15*Math.sin(sv.d*977)),put=auto?V(4.8,Y+.04,-.22):V(4.12,.95,-.52);tA=track(p,[[0,pick],[.35,pick],[.9,put],[1,put]]);
     if(p>.3&&p<.9){s5held.g.visible=true;s5held.g.position.copy(hand(s5,0)).add(V(0,-.045,0))}}
    pose(s5,tA,null,dt,p>=0?.15:.04)}
