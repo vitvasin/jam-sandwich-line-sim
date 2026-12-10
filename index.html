@@ -164,7 +164,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
   <label class="f">ตัวเลือก S5 กล้อง/คัดทิ้ง/ชั่ง<select id="bOpt"><option value="0">ไม่ใส่</option><option value="1">ใส่ (+75–140k)</option></select></label>
  </div>
  <p class="note">เวลาเฟรม B1 = N×(S3+S4)+index 1.0 s · B2 = max(N×S3, N×S4)+index ตามหัวข้อ 9.3 · OEE จำลองเป็นการหยุดเครื่องแบบสุ่ม · * อัตราคนป้อนและ S5 เป็นค่าสมมติ (Proposal ระบุ B1 ต้องป้อน ≈42 ชิ้น/นาที, B2 ≈79)</p>
- <p class="note rob">B2 + แขนหุ่นยนต์ไม่อยู่ใน Proposal: ใช้เครื่อง B2 เดิม สายพานจากเครื่องทอดต่อเข้าสายหลักโดยตรง หุ่นยนต์ S1 มีหน้าที่แค่หยิบชิ้นที่ไหลมาแบบสุ่มจัดเรียงเป็นแพทเทิร์นตามตำแหน่งที่กล้องกำหนด ปลายสายหลักต่อสายพานเข้าเครื่องห่อโดยตรง (ไม่มี S5) และมีหุ่นยนต์แพ็คซองใหญ่ จำนวนคน = 0 * ความเร็ว ราคา และค่าติดตั้งหุ่นยนต์เป็นค่าสมมติสำหรับเทียบเบื้องต้น (หุ่นยนต์หยิบชิ้นงานพร้อมกริปเปอร์และกล้องนำทาง) ต้องขอใบเสนอราคาจริง ยังต้องมีคนเติมวัตถุดิบ แยม ฟิล์ม และดูแลสาย ซึ่งไม่ได้นับในตัวจำลอง</p>
+ <p class="note rob">B2 + แขนหุ่นยนต์ไม่อยู่ใน Proposal: ใช้เครื่อง B2 เดิม ชิ้นที่ทอดมาจากที่อื่นเทลงถังฟีดเดอร์ รางสั่นปล่อยลงสายพานสั้นที่ต่อเข้าสายหลักโดยตรง หุ่นยนต์ S1 มีหน้าที่แค่หยิบชิ้นที่ไหลมาแบบสุ่มจัดเรียงเป็นแพทเทิร์นตามตำแหน่งที่กล้องกำหนด ปลายสายหลักต่อสายพานเข้าเครื่องห่อโดยตรง (ไม่มี S5) และมีหุ่นยนต์แพ็คซองใหญ่ จำนวนคน = 0 * ความเร็ว ราคา และค่าติดตั้งหุ่นยนต์เป็นค่าสมมติสำหรับเทียบเบื้องต้น (หุ่นยนต์หยิบชิ้นงานพร้อมกริปเปอร์และกล้องนำทาง) ต้องขอใบเสนอราคาจริง ยังต้องมีคนเติมวัตถุดิบ แยม ฟิล์ม และดูแลสาย ซึ่งไม่ได้นับในตัวจำลอง</p>
 </div>
 
 <div class="lane" id="laneC">
@@ -695,10 +695,14 @@ function buildB(root){
    for(let k=0;k<10;k++){const f=k/9;p.path.push(V(p.bp.x+(k%2?.011:-.011)*(1-Math.abs(f-.5)),p.bp.y+.0065,p.bp.z-.013+.026*f))}p.beads.forEach((b,k)=>b.position.copy(p.path[k]))});sl.j=j}
  const slotOf=j=>{const sl=slots[((j%SL)+SL)%SL];if(sl.j!==j)layout(sl,j);return sl};
  // people
- const auto=bAuto(),fd=[],rawP=[],I0=.2,I1=B0,inf=[];let itex=null;
+ const auto=bAuto(),fd=[],rawP=[],I0=.2,I1=B0,inf=[];let itex=null,vib=null;
  if(auto){const il=I1-I0,im=(I0+I1)/2;itex=beltTex();itex.repeat.set(il/.3,1);add(root,BX(il,.02,.44),mk(0xffffff,.65,0,{map:itex}),im,Y-.01,0);
   for(const s of[-1,1])add(root,BX(il,.035,.02),M.ss,im,Y+.008,s*.23);for(const x of[I0+.08,I1-.08])for(const s of[-1,1])add(root,BX(.035,Y-.04,.035),M.ss,x,(Y-.04)/2,s*.19);
-  add(root,BX(.55,1.15,.7),M.ssD,I0-.3,.575,0);add(root,BX(.04,.22,.44),M.blk,I0-.02,.98,0);add(root,BX(.01,.1,.3),M.screen,I0+.005,1.0,0);
+  const fx=I0-.22,hop=add(root,CY(.3,.09,.38,4),M.ss,fx,1.32,0);hop.rotation.y=Math.PI/4;add(root,CY(.305,.305,.02,4),M.ssD,fx,1.51,0).rotation.y=Math.PI/4;
+  for(const a of[-1,1])for(const b of[-1,1])add(root,BX(.035,1.16,.035),M.ss,fx+a*.18,.58,b*.18);add(root,BX(.4,.025,.4),M.ssD,fx,.95,0);
+  for(let k=0;k<7;k++){const pc=piece(shapes(k)[0]);pc.rotation.set(.4*(k%3-1),k*1.7,.3*(k%2));pc.position.set(fx+((k*29)%7-3)*.05,1.47+(k%3)*.012,((k*13)%5-2)*.06);root.add(pc)}
+  vib=new T3.Group();vib.position.set(fx+.17,1.02,0);vib.rotation.z=-.22;root.add(vib);add(vib,BX(.42,.02,.3),M.ss,0,0,0);for(const s of[-1,1])add(vib,BX(.42,.05,.012),M.ss,0,.025,s*.15);
+  add(root,BX(.12,.1,.14),M.blk,fx+.1,.92,.0);
   for(let k=0;k<8;k++){const pc=piece(shapes(k)[0]);pc.rotation.y=k*2.3;pc.position.set(I0+.06+((k*.61)%1)*(il-.4),Y+.006,((k*37)%11-5)*.035);root.add(pc);inf.push(pc)}}
  for(let i=0;i<Math.min(auto?P.rF:P.bF,2);i++){const z=i?.64:-.64;
   if(auto){const rz=i?.47:-.47;fd.push({w:robot(root,1.0,rz,i?Math.PI:0),held:piece(shapes(0)[0]),tr:V(.62,Y+.03,rz*.25)})}
@@ -723,7 +727,7 @@ function buildB(root){
   if(u<.6)return{p:tp,dr:1,i,c:u>.57,done:i};if(u<.71)return{p:tp,dr:1-sm((u-.6)/.11),i,c:true,done:i};
   if(u<1.05)return{p:tp.lerp(bp,sm((u-.71)/.34)),dr:0,i,c:true,done:i};if(u<1.16)return{p:bp,dr:sm((u-1.05)/.11)*.94,i,c:true,done:i};
   if(u<1.22)return{p:bp,dr:.94,i,c:false,done:i+1};return{p:bp,dr:.94*(1-sm((u-1.22)/.11)),i,c:false,done:i+1}}
- return{cam:auto?[V(1.6,2.6,3.1),V(1.7,.85,-.15)]:[V(2.75,1.8,2.35),V(2.45,.95,0)],labels:[...(auto?[['สายพานจากเครื่องทอด',V(I0-.3,1.4,0)]]:[]),[auto?'S1 หุ่นยนต์เรียงแพทเทิร์น':'S1 ป้อนชิ้นงาน',V(auto?1.0:1.32,1.76,auto?-.47:-.64)],['S2 กล้อง + AI',V(1.7,1.45,0)],['S3 Z1 จ่ายแยม',V(X3,1.95,.1)],['S4 Z2 ประกบ',V(X4,1.95,.1)],[auto?'S5 สายพานส่งเข้าเครื่องห่อ':'S5 หยิบ/ตรวจ',V(auto?B9+.22:3.75,auto?1.15:1.76,auto?0:-.64)],...pk.labels],
+ return{cam:auto?[V(1.6,2.6,3.1),V(1.7,.85,-.15)]:[V(2.75,1.8,2.35),V(2.45,.95,0)],labels:[...(auto?[['ฟีดเดอร์: เทชิ้นทอดลงถัง',V(I0-.22,1.75,0)]]:[]),[auto?'S1 หุ่นยนต์เรียงแพทเทิร์น':'S1 ป้อนชิ้นงาน',V(auto?1.0:1.32,1.76,auto?-.47:-.64)],['S2 กล้อง + AI',V(1.7,1.45,0)],['S3 Z1 จ่ายแยม',V(X3,1.95,.1)],['S4 Z2 ประกบ',V(X4,1.95,.1)],[auto?'S5 สายพานส่งเข้าเครื่องห่อ':'S5 หยิบ/ตรวจ',V(auto?B9+.22:3.75,auto?1.15:1.76,auto?0:-.64)],...pk.labels],
  upd(dt){
   const S=sims.B,st=S.st,mc=st[1],v=mc.sv[0],F=mc.mean,b1=S.buf[1],b2=S.buf[2];
   const act=v.m!=='idle',Kd=Math.round(S.made/N),tau=v.m==='busy'?v.t/v.d*F:v.m==='done'?F:0,work=F-1;
@@ -753,7 +757,7 @@ function buildB(root){
     if(!(act&&j===Kd-2&&i===z2.i&&z2.c))p.top.position.copy(capped?V(p.bp.x,p.bp.y+.011,p.bp.z):p.tp)})}
   slots.forEach(sl=>{if(!used.has(sl))sl.g.visible=false});
   // feeders
-  if(auto&&st[0].sv.some(v=>v.m==='busy')){const sp=.2*dt;itex.offset.x-=sp/.3;inf.forEach(pc=>{pc.position.x+=sp;if(pc.position.x>I1-.3)pc.position.x=I0+.04})}
+  if(auto&&st[0].sv.some(v=>v.m==='busy')){vib.position.y=1.02+.004*Math.sin(performance.now()*.09);const sp=.2*dt;itex.offset.x-=sp/.3;inf.forEach(pc=>{pc.position.x+=sp;if(pc.position.x>I1-.3)pc.position.x=I0+.04})}
   fd.forEach((o,i)=>{const fv=st[0].sv[i],p=pv(fv);let tA=null;o.held.visible=false;
    if(p>=0){if(auto)o.tr.z=(i?1:-1)*.06+.1*Math.sin(fv.d*911);const n=b1+i,j=K+Math.floor(n/(2*N)),m=n%(2*N),sl=slotOf(j),pr=sl.pairs[Math.floor(m/2)],l=m%2?pr.tp:pr.bp,tg=V(X3+(Pp-j)*.3+l.x,Y+.03,l.z);
     tA=track(p,[[0,o.tr],[.35,o.tr],[.45,o.tr.clone().add(V(0,.05,0))],[.9,tg],[1,tg]]);
