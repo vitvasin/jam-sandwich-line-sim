@@ -52,7 +52,13 @@ button.pri{background:var(--tam);border-color:var(--tam);color:#fff}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .ctl{display:grid;gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 .ctl label.f{font-size:13px}
+#laneB.auto .hum,#laneB:not(.auto) .rob{display:none}
 .note{font-size:14px;color:var(--mute);margin-top:6px}
+.lead{font-size:17px;margin:0 0 10px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:18px}
+.card{border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:8px;padding:12px 16px;background:var(--panel)}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:6px 0;font-size:15px}
+#eq td.best{font-weight:700;color:var(--ok)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
@@ -136,19 +142,28 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
  <div class="lh"><h2><span class="tag" style="background:var(--steel)"></span>B · ตาม Proposal: AI Vision + Shared Gantry</h2><span class="live" id="liveB"></span></div>
  <div class="fig"><canvas id="cvB"></canvas></div>
  <div class="ctl">
-  <label class="f">รูปแบบ Gantry<select id="bVar"><option value="B1">B1 Gantry ร่วม (แบบหลัก)</option><option value="B2">B2 แยก Gantry S3/S4 (ขยาย)</option></select></label>
+  <label class="f">รูปแบบ Gantry<select id="bVar"><option value="B1">B1 Gantry ร่วม (แบบหลัก)</option><option value="B2">B2 แยก Gantry S3/S4 (ขยาย)</option><option value="B2R">B2 + แขนหุ่นยนต์ ไม่ใช้คน</option></select></label>
   <label class="f">OEE เครื่อง %<input type="number" id="oee" min="30" max="100"></label>
   <label class="f">คู่ต่อเฟรม<input type="number" id="bN" min="1" max="10"></label>
   <label class="f">S3 s/ชิ้นฐาน<input type="number" id="bS3" step="0.01" min="0.3"></label>
   <label class="f">S4 s/คู่<input type="number" id="bS4" step="0.01" min="0.3"></label>
-  <label class="f">คนป้อน S1<input type="number" id="bF" min="1" max="4"></label>
-  <label class="f">ป้อน ชิ้น/นาที/คน*<input type="number" id="bFr" step="5" min="5"></label>
-  <label class="f">คน S5 หยิบ/ตรวจ<input type="number" id="b5" min="1" max="4"></label>
-  <label class="f">S5 ชิ้น/นาที/คน*<input type="number" id="b5r" step="5" min="5"></label>
-  <label class="f">คนแพ็ค<input type="number" id="bPk" min="1" max="5"></label>
+  <label class="f hum">คนป้อน S1<input type="number" id="bF" min="1" max="4"></label>
+  <label class="f hum">ป้อน ชิ้น/นาที/คน*<input type="number" id="bFr" step="5" min="5"></label>
+  <label class="f hum">คน S5 หยิบ/ตรวจ<input type="number" id="b5" min="1" max="4"></label>
+  <label class="f hum">S5 ชิ้น/นาที/คน*<input type="number" id="b5r" step="5" min="5"></label>
+  <label class="f hum">คนแพ็ค<input type="number" id="bPk" min="1" max="5"></label>
+  <label class="f rob">หุ่นยนต์ป้อน S1 (ตัว)<input type="number" id="rF" min="1" max="4"></label>
+  <label class="f rob">หุ่นยนต์ S5 (ตัว)<input type="number" id="r5" min="1" max="4"></label>
+  <label class="f rob">หุ่นยนต์หยิบ ครั้ง/นาที/ตัว*<input type="number" id="rRate" step="5" min="5"></label>
+  <label class="f rob">หุ่นยนต์แพ็คซองใหญ่ (ตัว)<input type="number" id="rPk" min="1" max="4"></label>
+  <label class="f rob">หุ่นยนต์แพ็ค s/ซองใหญ่*<input type="number" id="rPkT" step="1" min="2"></label>
+  <label class="f rob">ราคาหุ่นยนต์ บาท/ตัว*<input type="number" id="rPrice" step="50000" min="0"></label>
+  <label class="f rob">ติดตั้ง/โปรแกรม/รั้วกั้น บาท*<input type="number" id="rInt" step="50000" min="0"></label>
+  <label class="f rob">ความพร้อมหุ่นยนต์ %<input type="number" id="rAv" min="50" max="100"></label>
   <label class="f">ตัวเลือก S5 กล้อง/คัดทิ้ง/ชั่ง<select id="bOpt"><option value="0">ไม่ใส่</option><option value="1">ใส่ (+75–140k)</option></select></label>
  </div>
  <p class="note">เวลาเฟรม B1 = N×(S3+S4)+index 1.0 s · B2 = max(N×S3, N×S4)+index ตามหัวข้อ 9.3 · OEE จำลองเป็นการหยุดเครื่องแบบสุ่ม · * อัตราคนป้อนและ S5 เป็นค่าสมมติ (Proposal ระบุ B1 ต้องป้อน ≈42 ชิ้น/นาที, B2 ≈79)</p>
+ <p class="note rob">B2 + แขนหุ่นยนต์ไม่อยู่ใน Proposal: ใช้เครื่อง B2 เดิม แล้วเปลี่ยนคนป้อน S1 คนหยิบ S5 และคนแพ็คซองใหญ่เป็นแขนหุ่นยนต์ทั้งหมด จำนวนคน = 0 * ความเร็ว ราคา และค่าติดตั้งหุ่นยนต์เป็นค่าสมมติสำหรับเทียบเบื้องต้น (หุ่นยนต์หยิบชิ้นงานพร้อมกริปเปอร์และกล้องนำทาง) ต้องขอใบเสนอราคาจริง ยังต้องมีคนเติมวัตถุดิบ แยม ฟิล์ม และดูแลสาย ซึ่งไม่ได้นับในตัวจำลอง</p>
 </div>
 
 <div class="lane" id="laneC">
@@ -175,11 +190,44 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <div class="scroll"><table id="cmp"></table></div>
 </div></section>
 
+<section class="band"><div class="wrap">
+<h2 id="eqH">ถ้าผลิตเท่าแบบเดิม</h2>
+<p class="lead" id="eqL"></p>
+<div class="scroll"><table id="eq"></table></div>
+<p class="note">ทุกแบบผลิตเท่ากับแบบ A ต่อวัน แบบที่เร็วกว่าเดินสายสั้นลง สมมติว่าคนที่ว่างย้ายไปทำงานอื่น จึงคิดค่าแรงเฉพาะชั่วโมงที่ใช้จริง ถ้ายังต้องจ่ายเต็มวัน ค่าแรงจะเท่าแถว "จำนวนคน" × ค่าแรงต่อวัน ต้นทุนรวมหลายปี = เงินลงทุน + (ค่าแรง + บำรุงรักษา) × จำนวนปีที่คิดค่าเสื่อม ไม่คิดดอกเบี้ย/เงินเฟ้อ</p>
+<h2 id="beH" style="margin-top:28px">จุดคุ้มทุน B2 + แขนหุ่นยนต์</h2>
+<p class="lead" id="beL"></p>
+<div class="ctl" style="max-width:640px;margin-bottom:10px">
+ <label class="f">ชั่วโมงเดินต่อเนื่องสูงสุด/วัน<input type="number" id="hMax" min="8" max="24" step="1"></label>
+ <label class="f">ต้องคืนทุนภายใน (ปี)<input type="number" id="beY" min="1" max="15" step="1"></label>
+</div>
+<div class="scroll"><table id="be"></table></div>
+<p class="note">หุ่นยนต์เดินต่อเนื่องได้ ไม่ต้องพักหรือเปลี่ยนกะ หักเวลาล้างทำความสะอาดและบำรุงรักษาโดยกำหนดชั่วโมงสูงสุดต่อวัน (ค่าเริ่มต้น 22 ชม.) "คนที่ต้องใช้" = จำนวนคนถ้าจะผลิตเท่ากันด้วยแบบ A หรือ C โดยจัดเป็นกะละ 8 ชม. ค่าแรงปกติ ยังไม่รวมค่ากะดึก ค่าใช้จ่ายหุ่นยนต์ = ค่าบำรุงรักษา + ค่าเสื่อม ยังไม่รวมไฟฟ้า และช่างคุมสายที่ต้องมีอย่างน้อยกะละ 1 คน · คุ้มทุนได้ต่อเมื่อขายของที่ผลิตเพิ่มได้หมด</p>
+<div class="cards">
+ <article class="card" style="--c:var(--tam)"><h3>A · คนป้ายแยมแบบเดิม</h3>
+  <p><b>ข้อดี</b> ไม่ต้องลงทุน เปลี่ยนสินค้าหรือขนาดได้ทันที ไม่มีเครื่องเสียทำให้สายหยุด</p>
+  <p><b>ข้อเสีย</b> ปริมาณแยมต่อชิ้นไม่สม่ำเสมอ ขึ้นกับฝีมือและความล้า มือสัมผัสอาหารมาก จะผลิตเพิ่มต้องเพิ่มคนตามสัดส่วน หาคนยากขึ้นและค่าแรงขึ้นทุกปี</p>
+  <p><b>การต่อยอด</b> ทำได้น้อย เช่น จิ๊กหรือถาดช่วยวาง แต่กำลังผลิตยังผูกกับจำนวนคน</p></article>
+ <article class="card" style="--c:var(--steel)"><h3>B1 / B2 · เครื่อง Gantry ตาม Proposal</h3>
+  <p><b>ข้อดี</b> หัวฉีดคุมปริมาณแยมคงที่ กล้อง AI หาตำแหน่งและนับชิ้นได้ เก็บข้อมูลการผลิตได้ ลดการสัมผัสมือ กำลังผลิตเหลือรองรับยอดขายที่โตขึ้น</p>
+  <p><b>ข้อเสีย</b> ลงทุน 1.5–1.7 ล้านบาท ยังต้องมีคนป้อนและหยิบ ต้องมีช่างดูแลและตั้งค่า เมื่อเครื่องหยุดทั้งสายหยุด ถ้ายอดขายไม่เพิ่ม เครื่องจะว่างเกินครึ่งวัน คืนทุนช้า</p>
+  <p><b>การต่อยอด</b> B1 อัปเกรดเป็น B2 ได้ (เพิ่ม Gantry ชุดที่ 2) เพิ่ม S5 กล้องคัดทิ้ง/ชั่งน้ำหนัก ใช้กับสินค้าอื่นที่ต้องหยอดหรือประกบ และเปลี่ยนคนป้อน/หยิบเป็นหุ่นยนต์ภายหลังได้</p></article>
+ <article class="card" style="--c:var(--steel)"><h3>B2 + แขนหุ่นยนต์ ไม่ใช้คน</h3>
+  <p><b>ข้อดี</b> ไม่มีคนในสาย ไม่ล้า เดินหลายกะได้ กำลังผลิตสูงสุด คุณภาพและข้อมูลสม่ำเสมอที่สุด</p>
+  <p><b>ข้อเสีย</b> ลงทุนสูงสุด ความเสี่ยงทางเทคนิคสูง กล้วยทอดรูปทรงไม่เท่ากันทำให้หยิบยาก ต้องมีวิศวกรหรือช่างระบบ ถ้าผลิตแค่เท่าเดิม ค่าแรงที่ประหยัดได้น้อยกว่าค่าบำรุงรักษาและค่าเสื่อม</p>
+  <p><b>การต่อยอด</b> คุ้มเมื่อยอดขายโตจนต้องเดิน 2 กะ หรือหาคนไม่ได้ ต่อเข้าระบบ ERP/MES และเป็นสายสาธิตอุตสาหกรรมอาหารอัตโนมัติ</p></article>
+ <article class="card" style="--c:var(--taro)"><h3>C · เครื่องหยอดแยมลงสายพาน + คนแปะ</h3>
+  <p><b>ข้อดี</b> ลงทุนต่ำมาก (41,000 บาท/เครื่อง) คืนทุนเร็ว ปริมาณแยมคงที่ ใช้คนเท่าเดิมแต่ได้มากกว่า ฝึกคนง่าย ย้ายหรือทำซ้ำอีกสายได้ง่าย</p>
+  <p><b>ข้อเสีย</b> ยังพึ่งคนแปะ ความเร็วขึ้นกับฝีมือ ไม่มีกล้องตรวจหรือบันทึกข้อมูล การวางฝาตรงหรือไม่ขึ้นกับคน</p>
+  <p><b>การต่อยอด</b> เพิ่มเครื่องและคนแบบโมดูล ต่อสายพานเข้าเครื่องห่อโดยตรง ภายหลังเพิ่มกล้องนับชิ้นหรือหุ่นยนต์แปะทีละจุดได้</p></article>
+</div>
+</div></section>
+
 <section class="band"><div class="wrap two">
 <div>
 <h2>เงินลงทุนแบบ C</h2>
 <div class="scroll"><table id="bomC"></table></div>
-<p class="note">ราคาเครื่องหยอดแยม 41,000 บาท/เครื่องตามที่บริษัทแจ้ง ไม่มี Gantry กล้อง/AI หรือระบบสุญญากาศ เพิ่มเครื่องได้ถ้าคนวางฐานเป็นคอขวด</p>
+<p class="note">ราคาเครื่องหยอดแยม 41,000 บาท/เครื่องตามที่บริษัทแจ้ง ไม่มี Gantry กล้อง/AI หรือระบบสุญญากาศ เพิ่มเครื่องได้ถ้าเครื่องหยอดเป็นคอขวด</p>
 </div>
 <div>
 <h2>เงินลงทุนแบบ B (Proposal ข้อ 14.2)</h2>
@@ -200,19 +248,25 @@ const $=id=>document.getElementById(id);
 const fmt=(x,d=0)=>isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'–';
 const DEF={prod:'banana',hours:8,days:300,wage:500,target:1000,wrapSpd:60,wrapAv:90,bigT:12,margin:5,depr:5,maint:5,
  aN:2,aT:9.6,aPk:1,
- bVar:'B1',oee:75,bN:6,bS3:1.348,bS4:1.33,bF:1,bFr:50,b5:1,b5r:30,bPk:1,bOpt:'0',
+ bVar:'B1',oee:75,bN:6,bS3:1.348,bS4:1.33,bF:1,bFr:50,b5:1,b5r:30,bPk:1,bOpt:'0',hMax:22,beY:5,rF:2,r5:1,rRate:45,rPk:1,rPkT:20,rPrice:800000,rInt:400000,rAv:97,
  cCp:2,cTcp:5,cDepN:1,cPrice:41000,cExtra:0,cDep:0.8,cAv:95,cPk:1};
 const P={...DEF};
 const BOMB=[['โครงและสายพาน Indexing (PU 560 mm × 4.5 m, SS304)',150000,250000],['เซอร์โวสายพาน 100 W + ไดรฟ์',12000,20000],['Gantry ร่วม: เสา คาน X linear guide',60000,100000],['Y arm 1,100 mm + Y carriage + drag chain',30000,50000],['เซอร์โว X 750 W + ไดรฟ์',25000,40000],['เซอร์โว Y 400 W + ไดรฟ์',18000,30000],['Z1 actuator (ball screw)',15000,30000],['Z2 voice-coil + ตัวควบคุม + สปริง',60000,120000],['หัวฉีดอุ่น + valve',25000,50000],['ระบบแยม: ปั๊ม ฮ็อปเปอร์ 10 L ท่ออุ่น heater 3 โซน',120000,250000],['ระบบสุญญากาศ + ถ้วยดูด bellows',25000,50000],['S2: กล้อง 5 MP + เลนส์ + แสง + hood',60000,100000],['Edge-AI computer + UPS',50000,90000],['PLC + EtherCAT motion + I/O + HMI',100000,180000],['ตู้ควบคุม + ระบบความปลอดภัย',80000,150000],['ฝาครอบ SS304 ถาดรองหยด โต๊ะ S1/S5',60000,120000],['วัสดุสิ้นเปลืองและตัวอย่างทดสอบ',30000,60000],['ค่าจ้างกลึง/ประกอบ/เดินสายไฟ',150000,300000]];
 const sum=(a,i)=>a.reduce((s,r)=>s+r[i],0);
 
 function prodF(){return P.prod==='taro'?{f:1.2,bag:10,name:'เผือก'}:{f:1,bag:12,name:'กล้วย'}}
+const bAuto=()=>P.bVar==='B2R',bTag=()=>({B1:'B1',B2:'B2',B2R:'B2 หุ่นยนต์'})[P.bVar]||P.bVar;
+const robotCost=()=>(P.rF+P.r5+P.rPk)*P.rPrice+P.rInt;
 function frameB(){const N=P.bN;return P.bVar==='B1'?N*(P.bS3+P.bS4)+1:Math.max(N*P.bS3,N*P.bS4)+1}
 function build(k){
  const {f,bag}=prodF(),N=P.bN;
  const pk=n=>[{id:'wr',lb:'ห่อซองเล็ก BG-250XB',sh:'ห่อ',kind:'m',n:1,mean:60/P.wrapSpd,cv:.02,take:1,give:1,sw:1,cap:Infinity,avail:P.wrapAv/100,run:1800,wrap:true},
   {id:'pk',lb:'แพ็คซองใหญ่',sh:'แพ็ค',kind:'h',n,mean:P.bigT,cv:.15,take:bag,give:1,sw:bag,cap:Infinity,bag:true}];
  if(k==='A')return[{id:'sp',lb:'ป้ายแยม + ประกบ',sh:'ป้าย',kind:'h',n:P.aN,mean:P.aT*f,cv:.25,take:0,give:1,sw:1,cap:Infinity,prod:true},...pk(P.aPk)];
+ if(k==='B'&&bAuto()){const ra=P.rAv/100;return[{id:'fd',lb:'S1 หุ่นยนต์ป้อน',sh:'ป้อน',kind:'m',n:P.rF,mean:60/P.rRate,cv:.05,take:0,give:1,sw:.5,cap:4*N,avail:ra,run:3600},
+  {id:'mc',lb:'S2–S4 แยก Gantry',sh:'เครื่อง',kind:'m',n:1,mean:frameB(),cv:.02,take:2*N,give:N,sw:N,cap:3*N,avail:P.oee/100,run:300,prod:true,frame:true},
+  {id:'s5',lb:'S5 หุ่นยนต์หยิบ',sh:'S5',kind:'m',n:P.r5,mean:60/P.rRate,cv:.05,take:1,give:1,sw:1,cap:Infinity,avail:ra,run:3600},
+  {...pk(1)[0]},{id:'pk',lb:'หุ่นยนต์แพ็คซองใหญ่',sh:'แพ็ค',kind:'m',n:P.rPk,mean:P.rPkT,cv:.05,take:bag,give:1,sw:bag,cap:Infinity,bag:true,avail:ra,run:3600}]}
  if(k==='B')return[{id:'fd',lb:'S1 ป้อนชิ้นงาน',sh:'ป้อน',kind:'h',n:P.bF,mean:60/P.bFr,cv:.2,take:0,give:1,sw:.5,cap:4*N},
   {id:'mc',lb:P.bVar==='B1'?'S2–S4 Gantry ร่วม':'S2–S4 แยก Gantry',sh:'เครื่อง',kind:'m',n:1,mean:frameB(),cv:.02,take:2*N,give:N,sw:N,cap:3*N,avail:P.oee/100,run:300,prod:true,frame:true},
   {id:'s5',lb:'S5 หยิบ/ตรวจ',sh:'S5',kind:'h',n:P.b5,mean:60/P.b5r,cv:.2,take:1,give:1,sw:1,cap:Infinity},...pk(P.bPk)];
@@ -225,9 +279,9 @@ function analyse(k){
  const thru=Math.min(...st.map(s=>s.capDay));const bi=st.findIndex(s=>s.capDay===thru);
  const hc=st.filter(s=>s.kind==='h').reduce((a,s)=>a+s.n,0);
  let lo=0,hi=0;
- if(k==='B'){lo=sum(BOMB,1);hi=sum(BOMB,2);if(P.bVar==='B2'){lo+=130000;hi+=220000}if(P.bOpt==='1'){lo+=75000;hi+=140000}}
+ if(k==='B'){lo=sum(BOMB,1);hi=sum(BOMB,2);if(P.bVar!=='B1'){lo+=130000;hi+=220000}if(bAuto()){lo+=robotCost();hi+=robotCost()}if(P.bOpt==='1'){lo+=75000;hi+=140000}}
  if(k==='C'){lo=hi=P.cDepN*P.cPrice+P.cExtra}
- const capex=k==='B'?(P.bVar==='B2'?1705000:1530000)+(P.bOpt==='1'?107500:0):(lo+hi)/2;
+ const capex=k==='B'?(P.bVar!=='B1'?1705000:1530000)+(P.bOpt==='1'?107500:0)+(bAuto()?robotCost():0):(lo+hi)/2;
  const wd=P.wage*(Math.min(P.hours,8)/8+Math.max(0,P.hours-8)/8*1.5);
  const lab=hc*wd*P.days,mt=capex*P.maint/100,dep=capex/P.depr;
  const bags=thru/prodF().bag;
@@ -324,24 +378,72 @@ function live(){const T=P.hours*3600;const t=sims.A.t,mm=Math.round(t/60),h=8+Ma
 /* ---------- comparison ---------- */
 function render(){
  const R={A:analyse('A'),B:analyse('B'),C:analyse('C')},pf=prodF(),tg=P.target;
- const names={A:'A คนป้าย',B:'B '+P.bVar+' Proposal',C:'C หยอด+คน'};
+ const names={A:'A คนป้าย',B:'B '+bTag()+(bAuto()?'':' Proposal'),C:'C หยอด+คน'};$('laneB').classList.toggle('auto',bAuto());
  const hit=Object.keys(R).filter(k=>R[k].bags>=tg);
- $('hl').textContent=hit.length?`${pf.name} ${P.hours} ชม.: ${hit.map(k=>names[k].split(' ')[0]+(k==='B'?P.bVar.slice(1):'')).join(' และ ')} ถึงเป้า ${fmt(tg)} ซองใหญ่/วัน`:`${pf.name} ${P.hours} ชม.: ยังไม่มีแบบใดถึง ${fmt(tg)} ซองใหญ่/วัน`;
+ $('hl').textContent=hit.length?`${pf.name} ${P.hours} ชม.: ${hit.map(k=>(k==='B'?bTag():names[k].split(' ')[0])).join(' และ ')} ถึงเป้า ${fmt(tg)} ซองใหญ่/วัน`:`${pf.name} ${P.hours} ชม.: ยังไม่มีแบบใดถึง ${fmt(tg)} ซองใหญ่/วัน`;
  $('hs').textContent=`A ${fmt(R.A.bags)} · B ${fmt(R.B.bags)} · C ${fmt(R.C.bags)} ซองใหญ่/วัน — เงินลงทุน A 0 · B ${fmt(R.B.capex/1e6,2)} ล้าน · C ${fmt(R.C.capex/1e6,2)} ล้านบาท`;
  const mx=Math.max(tg,...Object.values(R).map(r=>r.bags))*1.08;
  $('bars').innerHTML=Object.keys(R).map(k=>`<div class="row"><span>${names[k]}</span><div class="track"><div class="fill" style="width:${R[k].bags/mx*100}%;background:var(--${LC[k]})"></div><div class="tgt" style="left:${tg/mx*100}%"></div></div><span class="val">${fmt(R[k].bags)} ซอง</span></div>`).join('');
  const pb=k=>{if(k==='A')return'–';const r=R[k],a=R.A,ben=(r.bags-a.bags)*P.margin*P.days-(r.lab-a.lab)-r.mt;return ben>0?fmt(r.capex/ben,1)+' ปี':'ไม่คืนทุน'};
  const row=(h,f)=>`<tr><td>${h}</td>${['A','B','C'].map(k=>`<td class="n">${f(R[k],k)}</td>`).join('')}</tr>`;
- $('cmp').innerHTML=`<thead><tr><th></th><th>A แบบเดิม</th><th>B ${P.bVar} Proposal</th><th>C หยอด + คนแปะ</th></tr></thead><tbody>`+
+ $('cmp').innerHTML=`<thead><tr><th></th><th>A แบบเดิม</th><th>B ${bTag()}${bAuto()?'':' Proposal'}</th><th>C หยอด + คนแปะ</th></tr></thead><tbody>`+
   row('ชิ้นประกบ/วัน',r=>fmt(r.thru))+row('ซองใหญ่/วัน',r=>fmt(r.bags))+row('ซองใหญ่/วัน ถ้าคนแพ็คไม่จำกัด',r=>fmt(r.np))+row('% ของเป้า',r=>`<span class="${r.bags>=tg?'okc':'bn'}">${fmt(r.bags/tg*100)}%</span>`)+
   row('เทียบแบบเดิม',r=>fmt(r.thru/R.A.thru,2)+'×')+row('คอขวด',r=>`<span class="bn">${r.st[r.bi].lb}</span>`)+
   row('จำนวนคน',r=>fmt(r.hc))+row('ค่าแรง/ปี (บาท)',r=>fmt(r.lab))+
   row('เงินลงทุน (บาท)',(r,k)=>k==='A'?'0':r.lo===r.hi?fmt(r.capex):`${fmt(r.capex)}<br><span class="sub">${fmt(r.lo/1e3)}–${fmt(r.hi/1e3)}k</span>`)+
   row('ค่าบำรุงรักษา/ปี',r=>fmt(r.mt))+row('ต้นทุนแรงงาน+เครื่องต่อซองใหญ่',r=>fmt(r.cpb,2)+' บาท')+
   row(`คืนทุนเทียบ A (กำไร ${P.margin} บาท/ซอง)`,(r,k)=>pb(k))+'</tbody>';
- $('cmpH').textContent=`เทียบผลต่อวัน: ${pf.name}, ${P.hours} ชม., OEE เครื่อง B ${P.oee}%`;
+ renderEq();renderBE();$('cmpH').textContent=`เทียบผลต่อวัน: ${pf.name}, ${P.hours} ชม., OEE เครื่อง B ${P.oee}%`;
  $('bomC').innerHTML=`<thead><tr><th>รายการ</th><th>จำนวน</th><th>บาท</th></tr></thead><tbody><tr><td>เครื่องหยอดแยมเป็นก้อน @ ${fmt(P.cPrice)}</td><td class="n">${fmt(P.cDepN)}</td><td class="n">${fmt(P.cDepN*P.cPrice)}</td></tr><tr><td>อุปกรณ์เสริม (โต๊ะ ถาด ฯลฯ)</td><td class="n"></td><td class="n">${fmt(P.cExtra)}</td></tr><tr><td><b>รวม</b></td><td></td><td class="n"><b>${fmt(R.C.capex)}</b></td></tr></tbody>`;
 }
+function equalVol(){
+ const keep={bVar:P.bVar,bF:P.bF},out=[],put=(name,k,o)=>{Object.assign(P,o||{});out.push({name,k,r:analyse(k)})};
+ put('A แบบเดิม','A');put('B1 Proposal','B',{bVar:'B1',bF:keep.bVar==='B1'?keep.bF:1});put('B2 Proposal','B',{bVar:'B2',bF:keep.bVar==='B2'?keep.bF:2});
+ put('B2 + หุ่นยนต์','B',{bVar:'B2R'});Object.assign(P,keep);put('C หยอด + คนแปะ','C');
+ const V=out[0].r.bags,Y=P.depr,wdh=h=>P.wage*(Math.min(h,8)/8+Math.max(0,h-8)/8*1.5);
+ out.forEach(o=>{const r=o.r,h=P.hours*V/r.bags;o.h=h;o.mh=r.hc*h;o.lab=r.hc*wdh(h)*P.days;o.mt=r.mt;o.cash=o.lab+o.mt;o.room=r.bags-V;o.cpb=(o.lab+o.mt+r.dep)/(V*P.days);o.tot=r.capex+Y*o.cash});
+ const a=out[0];out.forEach(o=>{o.save=a.cash-o.cash;o.pb=o.r.capex===0?null:o.save>0?o.r.capex/o.save:Infinity;o.diff=o.tot-a.tot});
+ return{out,V,Y}}
+function renderEq(){
+ const {out,V,Y}=equalVol(),pf=prodF(),best=out.reduce((m,o)=>o.tot<m.tot?o:m,out[0]),cheapest=out.reduce((m,o)=>o.cpb<m.cpb?o:m,out[0]);
+ $('eqH').textContent=`ถ้าผลิตเท่าแบบเดิม: ${fmt(V)} ซองใหญ่/วัน (${pf.name})`;
+ $('eqL').textContent=`ผลิตเท่าเดิม ต้นทุนรวม ${Y} ปีต่ำสุดคือ ${best.name} ${fmt(best.tot/1e6,2)} ล้านบาท`+(best===out[0]?'':` ถูกกว่าแบบเดิม ${fmt(-best.diff/1e6,2)} ล้านบาท`)+` · ต้นทุนต่อซองต่ำสุดคือ ${cheapest.name} ${fmt(cheapest.cpb,2)} บาท`;
+ const mn=f=>Math.min(...out.map(f)),row=(h,f,bf)=>{const m=bf?mn(bf):null;return`<tr><td>${h}</td>${out.map(o=>`<td class="n${bf&&bf(o)===m?' best':''}">${f(o)}</td>`).join('')}</tr>`};
+ const pbT=o=>o.pb===null?'–':isFinite(o.pb)?fmt(o.pb,1)+' ปี':'ไม่คืนทุน';
+ $('eq').innerHTML=`<thead><tr><th></th>${out.map(o=>`<th>${o.name}</th>`).join('')}</tr></thead><tbody>`+
+  row('ชั่วโมงเดินสาย/วัน',o=>fmt(o.h,1)+(o.h>P.hours+1e-6?' (OT)':''))+
+  row('คนในสาย',o=>fmt(o.r.hc))+row('ชั่วโมงคน/วัน',o=>fmt(o.mh,1),o=>o.mh)+
+  row('ค่าแรง/ปี (บาท)',o=>fmt(o.lab),o=>o.lab)+row('ค่าบำรุงรักษา/ปี',o=>fmt(o.mt))+
+  row('เงินลงทุน (บาท)',o=>fmt(o.r.capex))+
+  row('ประหยัดเงินสด/ปี เทียบ A',o=>o===out[0]?'–':fmt(o.save))+
+  row('คืนทุนจากเงินที่ประหยัด',pbT)+
+  row(`ต้นทุนรวม ${Y} ปี (บาท)`,o=>fmt(o.tot),o=>o.tot)+
+  row(`ต่างจาก A ใน ${Y} ปี`,o=>o===out[0]?'–':(o.diff>0?'+':'')+fmt(o.diff))+
+  row('ต้นทุนแรงงาน+เครื่อง/ซองใหญ่',o=>fmt(o.cpb,2)+' บาท',o=>o.cpb)+
+  row('รองรับยอดเพิ่มได้อีก (ซองใหญ่/วัน)',o=>fmt(o.room))+'</tbody>'}
+function renderBE(){
+ const keep={bVar:P.bVar,bF:P.bF};P.bVar='B2R';const R=analyse('B');Object.assign(P,keep);const A=analyse('A'),C=analyse('C'),Y=P.beY;
+ const wy=P.wage*P.days,perH=R.bags/P.hours,rateA=A.bags/(A.hc*P.hours),rateC=C.bags/(C.hc*P.hours);
+ const robo=robotCost(),fix=R.capex/Y+R.mt;
+ const nCut=Math.ceil(fix/wy-1e-9);
+ const hBE=nCut*8*rateA/perH;
+ const cols=[...new Set([8,16,P.hMax])].filter(h=>h<=P.hMax).sort((a,b)=>a-b);
+ const at=h=>{const bags=perH*h,pA=bags/(rateA*8),pC=bags/(rateC*8),save=pA*wy-R.mt;
+  return{h,bags,pA,pC,save,pb:save>0?R.capex/save:Infinity,cR:(R.mt+R.capex/P.depr)/(bags*P.days),cA:A.cpb,cC:(pC*wy+C.mt+C.capex/P.depr)/(bags*P.days)}};
+ const rs=cols.map(at),pbT=x=>isFinite(x.pb)?fmt(x.pb,1)+' ปี':'ไม่คืนทุน';
+ $('beL').textContent=`ลงทุน ${fmt(R.capex/1e6,2)} ล้านบาท (หุ่นยนต์ ${fmt(robo/1e6,2)} ล้าน) จะคืนทุนใน ${Y} ปี ต้องแทนคนแบบเดิมได้อย่างน้อย ${fmt(nCut)} คน`+
+  (hBE<=P.hMax?` คือเดินสายอย่างน้อย ${fmt(Math.max(hBE,1),1)} ชม./วัน ได้ ${fmt(perH*hBE)} ซองใหญ่/วัน`:` ซึ่งเกินกำลังเครื่อง ${fmt(P.hMax)} ชม./วัน จึงคืนทุนไม่ทันใน ${Y} ปี`)+
+  ` · เดินต่อเนื่อง ${fmt(P.hMax)} ชม. ได้สูงสุด ${fmt(perH*P.hMax)} ซองใหญ่/วัน`;
+ const row=(h,f)=>`<tr><td>${h}</td>${rs.map(r=>`<td class="n">${f(r)}</td>`).join('')}</tr>`;
+ $('be').innerHTML=`<thead><tr><th>เดินสายวันละ</th>${rs.map(r=>`<th>${fmt(r.h)} ชม.${r.h===8?' (1 กะ)':r.h===16?' (2 กะ)':''}</th>`).join('')}</tr></thead><tbody>`+
+  row('ซองใหญ่/วัน (B2 หุ่นยนต์, 0 คน)',r=>fmt(r.bags))+
+  row('คนที่ต้องใช้ถ้าทำแบบ A',r=>fmt(Math.ceil(r.pA-1e-9)))+
+  row('คนที่ต้องใช้ถ้าทำแบบ C',r=>fmt(Math.ceil(r.pC-1e-9)))+
+  row('ค่าแรงแบบ A ที่ไม่ต้องจ่าย/ปี',r=>fmt(r.pA*wy))+
+  row('คืนทุนเทียบแบบ A',pbT)+
+  row('ต้นทุน/ซองใหญ่: B2 หุ่นยนต์',r=>fmt(r.cR,2)+' บาท')+
+  row('ต้นทุน/ซองใหญ่: A',r=>fmt(r.cA,2)+' บาท')+
+  row('ต้นทุน/ซองใหญ่: C',r=>fmt(r.cC,2)+' บาท')+'</tbody>'}
 const tb=(a)=>`<thead><tr><th>รายการ</th><th>ต่ำ</th><th>สูง</th></tr></thead><tbody>${a.map(r=>`<tr><td style="text-align:left">${r[0]}</td><td class="n">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td></tr>`).join('')}<tr><td><b>รวม</b></td><td class="n"><b>${fmt(sum(a,1))}</b></td><td class="n"><b>${fmt(sum(a,2))}</b></td></tr></tbody>`;
 $('bomB').innerHTML=tb(BOMB);
 
@@ -433,14 +535,34 @@ function reach(w,a,T){
  a.sh.quaternion.setFromUnitVectors(DOWN,u.applyQuaternion(pinv));
  const swq=pq.multiply(a.sh.quaternion).invert();a.el.quaternion.setFromAxisAngle(n.applyQuaternion(swq),-(Math.PI-be));
 }
-function pose(w,tA,tB,dt,lean,look){
+function pose(w,tA,tB,dt,lean,look){if(w.robot){w.drive(tA||tB,dt);return}
  const k=1-Math.exp(-dt*16);w.sp.rotation.x+=((lean||.04)-w.sp.rotation.x)*k;w.g.updateMatrixWorld(true);
  [tA,tB].forEach((t,i)=>{const a=w.arms[i];a.cur.lerp(t||w.rest[i],k);reach(w,a,a.cur)});
  const lt=w.g.worldToLocal((look||w.arms[0].cur.clone().lerp(w.arms[1].cur,.5)).clone()),hp=w.g.worldToLocal(w.hd.getWorldPosition(V()));
  w.hd.rotation.y+=(cl(Math.atan2(lt.x-hp.x,lt.z-hp.z),-.7,.7)-w.hd.rotation.y)*k;
  w.hd.rotation.x+=(cl(Math.atan2(hp.y-lt.y,Math.hypot(lt.x-hp.x,lt.z-hp.z))-w.sp.rotation.x,-.2,.8)-w.hd.rotation.x)*k;
 }
-const hand=(w,i)=>w.arms[i].hand.getWorldPosition(V());
+const hand=(w,i)=>w.robot?w.tip():w.arms[i].hand.getWorldPosition(V());
+/* pick-and-place robot arm: yaw base + two links + level wrist, drop-in for a worker in pose()/hand() */
+const roboM=mk(0xef7d1a,.4,.15),roboD=mk(0x34393f,.5,.3);
+function robot(root,x,z,ry){
+ const g=new T3.Group();g.position.set(x,0,z);g.rotation.y=ry;root.add(g);
+ add(g,CY(.16,.17,.03,24),roboD,0,.015,0);add(g,CY(.1,.12,.67,24),M.ssD,0,.365,0);
+ const yaw=new T3.Group();yaw.position.y=.7;g.add(yaw);add(yaw,CY(.1,.11,.1,24),roboM,0,.05,0);
+ const sh=new T3.Group();sh.position.y=.16;yaw.add(sh);add(sh,CY(.07,.07,.15,20),roboD).rotation.z=Math.PI/2;add(sh,BX(.075,.075,.36),roboM,0,0,.18);
+ const el=new T3.Group();el.position.z=.36;sh.add(el);add(el,CY(.058,.058,.12,20),roboD).rotation.z=Math.PI/2;add(el,BX(.058,.058,.34),roboM,0,0,.17);
+ const wr=new T3.Group();wr.position.z=.34;el.add(wr);add(wr,CY(.032,.032,.08,16),roboD,0,-.04,0);add(wr,CY(.045,.045,.016,16),M.alu,0,-.088,0);
+ for(const s of[-1,1])add(wr,BX(.012,.042,.022),M.alu,s*.024,-.115,0);
+ const led=add(yaw,CY(.112,.112,.012,24),mk(0x222222,.4,0,{emissive:0x2fe06a,emissiveIntensity:1.6}),0,.1,0);
+ g.updateMatrixWorld(true);
+ const r={robot:true,g,rest:g.localToWorld(V(0,1.18,.32))};r.cur=r.rest.clone();
+ r.drive=(t,dt)=>{r.cur.lerp(t||r.rest,1-Math.exp(-dt*9));
+  const W=r.cur.clone().add(V(0,.13,0)),dx=W.x-x,dz=W.z-z;yaw.rotation.y=Math.atan2(dx,dz)-ry;
+  const L1=.36,L2=.34,R0=Math.hypot(dx,dz),H0=W.y-.86,d0=Math.hypot(R0,H0),d=cl(d0,.1,L1+L2-.002),f=d/Math.max(1e-6,d0),R=R0*f,H=H0*f;
+  const t1=Math.atan2(H,R)+Math.acos(cl((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),t2=Math.atan2(H-L1*Math.sin(t1),R-L1*Math.cos(t1));
+  sh.rotation.x=-t1;el.rotation.x=-(t2-t1);wr.rotation.x=t2;g.updateMatrixWorld(true)};
+ r.tip=()=>wr.localToWorld(V(0,-.13,0));
+ return r}
 const pv=v=>v&&v.m==='busy'?v.t/v.d:-1;
 
 /* small-bag flow wrapper (BG-250XB, already owned) + big-bag packing, shared by A, B, C */
@@ -448,7 +570,7 @@ const pouchM=new T3.MeshPhysicalMaterial({color:0xf4f1ea,transparent:true,opacit
 function pouch(){const g=new T3.Group();const pc=piece(shapes(0)[0]);pc.scale.set(.85,1,.85);pc.position.y=.006;g.add(pc);const b=add(g,BX(.085,.018,.07),pouchM,0,.009,0);b.castShadow=false;
  for(const s of[-1,1])add(g,BX(.012,.004,.07),mk(0xffffff,.6),s*.046,.006,0);return g}
 let packCam=null;
-function mkPack2(root,x0,z){
+function mkPack2(root,x0,z,robo){
  const zc=z+.42,Y=.85,bx=x0+1.22,tx=bx+1.35,feedX=x0+.12,bagX=bx+1.07;
  packCam=[V(bx+.3,1.95,zc+2.3),V(bx+.3,.95,zc-.15)];
  add(root,BX(1.05,.06,.16),M.ss,x0+.45,Y-.03,zc);for(const s of[-1,1])add(root,BX(1.05,.03,.012),M.ss,x0+.45,Y+.015,zc+s*.075);
@@ -467,12 +589,12 @@ function mkPack2(root,x0,z){
  const cr=new T3.Group();cr.position.set(tx+.62,0,zc);root.add(cr);add(cr,BX(.46,.02,.36),M.crate,0,.01,0);
  for(const s of[-1,1]){add(cr,BX(.46,.26,.02),M.crate,0,.13,s*.17);add(cr,BX(.02,.26,.36),M.crate,s*.22,.13,0)}
  const stack=[];for(let i=0;i<24;i++)stack.push(add(cr,BX(.19,.035,.15),M.bagFill,-.1+(i%2)*.2,.04+Math.floor(i/4)*.04,-.08+(Math.floor(i/2)%2)*.16));
- const w=worker(root,bagX,z,0,apron.P);
+ const w=robo?robot(root,bagX,z+.16,0):worker(root,bagX,z,0,apron.P);
  const heldP=pouch(),inM=sandwich(0),outP=pouch();root.add(heldP,inM.g,outP);
  const pool=[],q=[];let lug=0;
  const get=()=>{let t=pool.pop();if(!t){t=sandwich(0);root.add(t.g)}t.g.visible=true;t.g.position.set(x0+.1,Y+.02,zc);return t};
  const qP=k=>V(x0+.9-.105*k,Y+.02,zc);
- return{labels:[['ห่อซองเล็ก BG-250XB (มีอยู่แล้ว)',V(bx,1.55,zc)],['ใส่ซองใหญ่',V(bagX,1.76,z)]],
+ return{labels:[['ห่อซองเล็ก BG-250XB (มีอยู่แล้ว)',V(bx,1.55,zc)],[robo?'หุ่นยนต์แพ็คซองใหญ่':'ใส่ซองใหญ่',V(bagX,1.76,z)]],
  upd(S,dt){
   const st=S.st,L=st.length,wr=st[L-2],ps=st[L-1],bIn=S.buf[L-2],bW=S.buf[L-1],bags=S.buf[L];
   const per=prodF().bag,wv=wr.sv[0],run=wv.m==='busy'&&!wr.down;
@@ -561,10 +683,10 @@ function buildB(root){
    for(let k=0;k<10;k++){const f=k/9;p.path.push(V(p.bp.x+(k%2?.011:-.011)*(1-Math.abs(f-.5)),p.bp.y+.0065,p.bp.z-.013+.026*f))}p.beads.forEach((b,k)=>b.position.copy(p.path[k]))});sl.j=j}
  const slotOf=j=>{const sl=slots[((j%SL)+SL)%SL];if(sl.j!==j)layout(sl,j);return sl};
  // people
- const fd=[],rawP=[];for(let i=0;i<Math.min(P.bF,2);i++){const z=i?.64:-.64;fd.push({w:worker(root,1.32,z,i?Math.PI:0,apron.B),held:piece(shapes(0)[0]),tr:V(1.0,.93,z*.82)});table(root,1.0,z*.82,.3,.3);const t=tray(root,1.0,.9,z*.82,.24,.2);for(let k=0;k<8;k++){const pc=piece(shapes(k)[0]);pc.position.set(-.08+(k%4)*.053,.006+(k>3?.007:0),-.04+(k>3?.06:0));t.add(pc)}root.add(fd[i].held)}
- const s5=worker(root,3.75,-.64,0,apron.B),s5held=sandwich(0);root.add(s5held.g);table(root,4.12,-.55,.4,.35);const s5tr=tray(root,4.12,.9,-.52,.3,.24),s5items=[];
+ const auto=bAuto(),fd=[],rawP=[];for(let i=0;i<Math.min(auto?P.rF:P.bF,2);i++){const z=i?.64:-.64;fd.push({w:auto?robot(root,1.3,z*.75,i?Math.PI:0):worker(root,1.32,z,i?Math.PI:0,apron.B),held:piece(shapes(0)[0]),tr:V(1.0,.93,z*.82)});table(root,1.0,z*.82,.3,.3);const t=tray(root,1.0,.9,z*.82,.24,.2);for(let k=0;k<8;k++){const pc=piece(shapes(k)[0]);pc.position.set(-.08+(k%4)*.053,.006+(k>3?.007:0),-.04+(k>3?.06:0));t.add(pc)}root.add(fd[i].held)}
+ const s5=auto?robot(root,3.8,-.47,0):worker(root,3.75,-.64,0,apron.B),s5held=sandwich(0);root.add(s5held.g);table(root,4.12,-.55,.4,.35);const s5tr=tray(root,4.12,.9,-.52,.3,.24),s5items=[];
  for(let k=0;k<16;k++){const s=sandwich(k);s.g.position.set(-.1+(k%4)*.066,.004+Math.floor(k/8)*.016,-.07+(Math.floor(k/4)%2)*.07);s5tr.add(s.g);s5items.push(s.g)}
- const pk=mkPack2(root,4.72,-.64);tape(root,.6,-1.05,8.2,1.1);
+ const pk=mkPack2(root,4.72,-.64,auto);tape(root,.6,-1.05,8.2,1.1);
  const home=V(2.3,0,0);
  function plan3(t,sl,act){const h=V(X3,Y+.01,0);if(!act||t<0)return{p:h,dr:0,i:-1,f:0,done:0};const S3=P.bS3,i=Math.floor(t/S3),wx=l=>V(X3+l.x,l.y,l.z);
   if(i>=N){const e=wx(sl.pairs[N-1].path[9]);return{p:B1?e:e.lerp(h,sm((t-N*S3)/.34)),dr:0,i:N,f:1,done:N}}
@@ -579,7 +701,7 @@ function buildB(root){
   if(u<.6)return{p:tp,dr:1,i,c:u>.57,done:i};if(u<.71)return{p:tp,dr:1-sm((u-.6)/.11),i,c:true,done:i};
   if(u<1.05)return{p:tp.lerp(bp,sm((u-.71)/.34)),dr:0,i,c:true,done:i};if(u<1.16)return{p:bp,dr:sm((u-1.05)/.11)*.94,i,c:true,done:i};
   if(u<1.22)return{p:bp,dr:.94,i,c:false,done:i+1};return{p:bp,dr:.94*(1-sm((u-1.22)/.11)),i,c:false,done:i+1}}
- return{cam:[V(2.75,1.8,2.35),V(2.45,.95,0)],labels:[['S1 ป้อนชิ้นงาน',V(1.32,1.76,-.64)],['S2 กล้อง + AI',V(1.7,1.45,0)],['S3 Z1 จ่ายแยม',V(X3,1.95,.1)],['S4 Z2 ประกบ',V(X4,1.95,.1)],['S5 หยิบ/ตรวจ',V(3.75,1.76,-.64)],...pk.labels],
+ return{cam:[V(2.75,1.8,2.35),V(2.45,.95,0)],labels:[[auto?'S1 หุ่นยนต์ป้อน':'S1 ป้อนชิ้นงาน',V(1.32,1.76,-.64)],['S2 กล้อง + AI',V(1.7,1.45,0)],['S3 Z1 จ่ายแยม',V(X3,1.95,.1)],['S4 Z2 ประกบ',V(X4,1.95,.1)],[auto?'S5 หุ่นยนต์หยิบ':'S5 หยิบ/ตรวจ',V(3.75,1.76,-.64)],...pk.labels],
  upd(dt){
   const S=sims.B,st=S.st,mc=st[1],v=mc.sv[0],F=mc.mean,b1=S.buf[1],b2=S.buf[2];
   const act=v.m!=='idle',Kd=Math.round(S.made/N),tau=v.m==='busy'?v.t/v.d*F:v.m==='done'?F:0,work=F-1;
@@ -701,7 +823,7 @@ try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch((
 const mimes=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
 const mime=window.MediaRecorder?mimes.find(m=>MediaRecorder.isTypeSupported(m)):null;
 if(mime&&HTMLCanvasElement.prototype.captureStream)rb.hidden=false;
-const VN={A:'A · แบบเดิม คนป้ายแยม',B:'B · เครื่อง Gantry ตาม Proposal',C:'C · เครื่องหยอดแยมลงสายพาน + คนแปะ'};
+const VN={A:'A · แบบเดิม คนป้ายแยม',B:'B · เครื่อง Gantry',C:'C · เครื่องหยอดแยมลงสายพาน + คนแปะ'};
 function pill(x,t,X,Y,sz,bg,col){x.font=`600 ${sz}px "IBM Plex Sans Thai",sans-serif`;const w=x.measureText(t).width+sz*1.2,h=sz*1.6;
  x.fillStyle=bg;x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,sz*.35):x.rect(X,Y,w,h);x.fill();x.fillStyle=col;x.textBaseline='middle';x.fillText(t,X+sz*.6,Y+h/2);return w}
 function recDraw(W,H){const c=rec.c,x=rec.x,k=c.width/W;x.drawImage(cv3,0,0,c.width,c.height);
@@ -730,8 +852,8 @@ $('camP').addEventListener('click',()=>{if(packCam){cam.position.copy(packCam[0]
 /* ---------- inputs ---------- */
 const keys=Object.keys(DEF).filter(k=>k!=='prod');
 function syncInputs(){keys.forEach(k=>{const e=$(k);if(e)e.value=P[k]});document.querySelectorAll('#prodSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===P.prod))}
-keys.forEach(k=>{const e=$(k);if(!e)return;e.addEventListener('change',()=>{let v=e.tagName==='SELECT'?e.value:parseFloat(e.value);if(e.tagName!=='SELECT'&&!(v>0)&&!['margin','maint','cExtra','cPrice'].includes(k)){e.value=P[k];return}
- if(e.tagName!=='SELECT'&&isNaN(v))v=0;if(['aN','aPk','bN','bF','b5','bPk','cPl','cCp','cPk','cDepN'].includes(k))v=Math.max(1,Math.round(v));P[k]=v;
+keys.forEach(k=>{const e=$(k);if(!e)return;e.addEventListener('change',()=>{let v=e.tagName==='SELECT'?e.value:parseFloat(e.value);if(e.tagName!=='SELECT'&&!(v>0)&&!['margin','maint','cExtra','cPrice','rInt','rPrice'].includes(k)){e.value=P[k];return}
+ if(e.tagName!=='SELECT'&&isNaN(v))v=0;if(['aN','aPk','bN','bF','b5','bPk','cPl','cCp','cPk','cDepN','rF','r5','rPk','hMax','beY'].includes(k))v=Math.max(1,Math.round(v));P[k]=v;
  if(k==='bVar'){P.bF=v==='B2'?2:1;syncInputs()}save();render();reset()})});
 document.querySelectorAll('#prodSeg button').forEach(b=>b.addEventListener('click',()=>{P.prod=b.dataset.p;syncInputs();save();render();reset()}));
 document.querySelectorAll('#spdSeg button').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.s;document.querySelectorAll('#spdSeg button').forEach(c=>c.setAttribute('aria-pressed',c===b))}));
